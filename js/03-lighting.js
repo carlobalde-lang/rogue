@@ -417,6 +417,10 @@ let _lightStatic = null;
 let _lsCtx = null;
 let _ltx = -Infinity, _lty = -Infinity, _lw = 0, _lh = 0, _lm = -1;
 
+// Light buffers match the main canvas resolution (zoomed-out phones need fewer
+// pixels per world unit).
+function LDPR() { return DPR * VIEW_ZOOM; }
+
 function _buildLightStatic(ax, ay, w, h) {
   // ax/ay: world pixel anchor (a multiple of LIGHT_RES) of the window that is
   // being baked. The canvas covers the visible rect plus a LIGHT_RES skirt on
@@ -425,7 +429,7 @@ function _buildLightStatic(ax, ay, w, h) {
   const bx = ax - LIGHT_RES, by = ay - LIGHT_RES;
   const bw = w + 2 * LIGHT_RES, bh = h + 2 * LIGHT_RES;
   if (!_lightStatic) { _lightStatic = document.createElement('canvas'); _lsCtx = _lightStatic.getContext('2d'); }
-  const sw = Math.round(bw * DPR), sh = Math.round(bh * DPR);
+  const sw = Math.round(bw * LDPR()), sh = Math.round(bh * LDPR());
   // Only reallocate when the window size really changes (window resize); the
   // old "width = sw" on every tile crossing re-zeroed a multi-MB buffer and
   // compounded the judder. clearRect below is much cheaper.
@@ -433,7 +437,7 @@ function _buildLightStatic(ax, ay, w, h) {
     _lightStatic.width = sw; _lightStatic.height = sh;
   }
   const S = _lsCtx;
-  S.setTransform(DPR, 0, 0, DPR, 0, 0);
+  S.setTransform(LDPR(), 0, 0, LDPR(), 0, 0);
   S.globalCompositeOperation = 'source-over';
   S.clearRect(0, 0, bw, bh);
   // Pure black silhouette: the biome tint is no longer baked here — it changes
@@ -492,7 +496,7 @@ function _buildLightStatic(ax, ay, w, h) {
 function drawLighting(cx, cy, w, h) {
   const g = game;
   if (!lightCanvas) { lightCanvas = document.createElement('canvas'); lightCtx = lightCanvas.getContext('2d'); }
-  const wantW = Math.round(w * DPR), wantH = Math.round(h * DPR);
+  const wantW = Math.round(w * LDPR()), wantH = Math.round(h * LDPR());
   if (lightCanvas.width !== wantW || lightCanvas.height !== wantH) {
     lightCanvas.width = wantW; lightCanvas.height = wantH;
   }
@@ -508,7 +512,7 @@ function drawLighting(cx, cy, w, h) {
   const dx = cx - (ax - LIGHT_RES), dy = cy - (ay - LIGHT_RES);
 
   const L = lightCtx;
-  L.setTransform(DPR, 0, 0, DPR, 0, 0);
+  L.setTransform(LDPR(), 0, 0, LDPR(), 0, 0);
   L.globalCompositeOperation = 'source-over';
   L.clearRect(0, 0, w, h);
   // Per-frame biome tint: eased toward the weight-blended target, so crossing
@@ -540,7 +544,7 @@ function drawLighting(cx, cy, w, h) {
   // composite keeps the tinted fill only where the silhouette is opaque.
   L.globalCompositeOperation = 'destination-in';
   L.drawImage(_lightStatic,
-    Math.round(dx * DPR), Math.round(dy * DPR), Math.round(w * DPR), Math.round(h * DPR),
+    Math.round(dx * LDPR()), Math.round(dy * LDPR()), Math.round(w * LDPR()), Math.round(h * LDPR()),
     0, 0, w, h);
   // Player effects (projectiles, lightning, explosions) carve the darkness.
   if (typeof carveFxLights === 'function') carveFxLights(L);

@@ -4,21 +4,49 @@
 const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d'); // Temporarily redirected while baking shadow sprites.
 
-// Logical (CSS pixel) view size + DPR-aware hi-res backing store so high-DPI
-// phones render crisp instead of upscaled. Game math stays in CSS pixels.
+// True on devices that primarily input through a coarse pointer (touch
+// phones/tablets). Used to skip the reactive grass trail on mobile — the
+// bend/trample effect is tuned for keyboard/mouse and wastes GPU on phones.
+const IS_MOBILE = (typeof navigator !== 'undefined')
+  && (('ontouchstart' in window)
+    || (navigator.maxTouchPoints > 0)
+    || (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches));
+
+// Logical view size + DPR-aware hi-res backing store so high-DPI phones render
+// crisp instead of upscaled. Game math stays in logical pixels.
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 let VIEW_W = 0;
 let VIEW_H = 0;
 
+// Small touch screens zoom the world out a little so the player sees enemies
+// coming: the short side of the view always covers at least MOBILE_MIN_VIEW
+// world pixels (a 390px-wide phone shows ~480px instead of 390px). VIEW_W/H
+// are in world pixels; one logical pixel is VIEW_ZOOM CSS pixels on screen.
+const MOBILE_MIN_VIEW = 480;
+const MOBILE_MIN_ZOOM = 0.72;
+let VIEW_ZOOM = 1;
+function computeViewZoom(cssW, cssH) {
+  if (!IS_MOBILE) return 1;
+  const short = Math.min(cssW, cssH);
+  return short >= MOBILE_MIN_VIEW ? 1 : Math.max(MOBILE_MIN_ZOOM, short / MOBILE_MIN_VIEW);
+}
+// Total scale from logical pixels to backing-store pixels (main canvas).
+function renderScale() {
+  const ps = (typeof GFX !== 'undefined' && GFX.pixelScale) ? GFX.pixelScale : 1;
+  return DPR * ps * VIEW_ZOOM;
+}
+
 // --- Canvas Resize ---
 function resizeCanvas() {
-  VIEW_W = window.innerWidth;
-  VIEW_H = window.innerHeight;
+  const cssW = window.innerWidth, cssH = window.innerHeight;
+  VIEW_ZOOM = computeViewZoom(cssW, cssH);
+  VIEW_W = Math.round(cssW / VIEW_ZOOM);
+  VIEW_H = Math.round(cssH / VIEW_ZOOM);
   const ps = (typeof GFX !== 'undefined' && GFX.pixelScale) ? GFX.pixelScale : 1;
-  canvas.width = Math.max(1, Math.round(VIEW_W * DPR * ps));
-  canvas.height = Math.max(1, Math.round(VIEW_H * DPR * ps));
-  canvas.style.width = VIEW_W + 'px';
-  canvas.style.height = VIEW_H + 'px';
+  canvas.width = Math.max(1, Math.round(cssW * DPR * ps));
+  canvas.height = Math.max(1, Math.round(cssH * DPR * ps));
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
 }
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
@@ -33,14 +61,6 @@ const angleTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const lerp = (a, b, t) => a + (b - a) * t;
 const choose = arr => arr[randInt(0, arr.length - 1)];
 const wrapAngle = a => { while (a > Math.PI) a -= PI2; while (a < -Math.PI) a += PI2; return a; };
-
-// True on devices that primarily input through a coarse pointer (touch
-// phones/tablets). Used to skip the reactive grass trail on mobile — the
-// bend/trample effect is tuned for keyboard/mouse and wastes GPU on phones.
-const IS_MOBILE = (typeof navigator !== 'undefined')
-  && (('ontouchstart' in window)
-    || (navigator.maxTouchPoints > 0)
-    || (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches));
 
 function formatTime(ms) {
   const s = Math.floor(ms / 1000);

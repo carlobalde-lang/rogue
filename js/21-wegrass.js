@@ -315,7 +315,7 @@ function wgRender(cx, cy, w, h, t) {
 
   gl.uniform2f(L.u_cam, cx, cy);
   gl.uniform2f(L.u_res, c.width, c.height);
-  gl.uniform1f(L.u_scale, DPR * GFX.pixelScale);
+  gl.uniform1f(L.u_scale, renderScale());
   gl.uniform1f(L.u_time, t);
   gl.uniform1f(L.u_glintPx, GRASS_GLINT_PX);
   // Persistent footprints also use this strength. Mobile has no live pushes,

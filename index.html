@@ -578,6 +578,7 @@ body { overscroll-behavior: none; position: fixed; width: 100%; height: 100%; }
 }
 </style>
 <link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -669,6 +670,13 @@ body { overscroll-behavior: none; position: fixed; width: 100%; height: 100%; }
       <label class="pause-toggle" id="pause-dmg-nums">
         <input type="checkbox" id="pause-dmg-numbers">
         <span class="toggle-pill">DMG</span>
+      </label>
+    </div>
+    <div class="settings-row" id="pause-haptics-row">
+      <span class="settings-label">📳 Vibration</span>
+      <label class="pause-toggle" id="pause-haptics-toggle">
+        <input type="checkbox" id="pause-haptics">
+        <span class="toggle-pill">BUZZ</span>
       </label>
     </div>
   </div>
@@ -812,6 +820,7 @@ body { overscroll-behavior: none; position: fixed; width: 100%; height: 100%; }
 <script src="js/28-run-goal.js"></script>
 <!-- Hit feedback, effect lights, pixel layer, vignette/grain -->
 <script src="js/29-graphics-fx.js"></script>
+<script src="js/30-mobile.js"></script>
 <script src="js/14-main.js"></script>
 <!-- Dev menu & FPS (builds panel on load) -->
 <script src="js/16-dev.js"></script>

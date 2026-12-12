@@ -306,6 +306,7 @@ function damagePlayer(dmg, src, srcKind) {
   const hit = clamp(0.25 + frac * 3.2, 0.25, 1);
   p.hurtFlash = Math.max(p.hurtFlash || 0, hit);
   p.hurtShake = Math.max(p.hurtShake || 0, hit);
+  if (typeof hapticPulse === 'function') hapticPulse(12 + hit * 28);
 
   // Thorns: reflect a portion of the damage to enemies in contact
   if (p.thorns > 0 && actualDmg > 0) {
