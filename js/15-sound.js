@@ -21,6 +21,22 @@ const Sound = (() => {
   let muted = false;
   let lastAny = 0;
   const lastPlay = {};
+  // Per-play pitch multiplier (random jitter / kill-streak ladder) and the
+  // latest end time of the voices the current SFX scheduled.
+  let curPitch = 1;
+  let voiceEnd = 0;
+  // End times (ctx seconds) of SFX still ringing: the voice limiter.
+  const activeVoices = [];
+  // Hit-stop bus: a lowpass on the whole mix that clamps shut during the
+  // freeze and opens again when time resumes.
+  let hsFilter = null;
+  let hsGain = null;
+  // Rapid kills climb a small pitch ladder so a mowed-down crowd sounds like
+  // a combo instead of one repeated blip.
+  let killStreak = 0;
+  let lastKillAt = -1e9;
+  // Counters for tools/verify-audio.cjs and the dev console.
+  const stats = { played: {}, dropped: {}, peakVoices: 0 };
 
   // --- Volume state (persisted) ---
   let musicVol = parseFloat(localStorage.getItem('shadow.volume.music'));
@@ -40,7 +56,14 @@ const Sound = (() => {
 
     master = ctx.createGain();
     master.gain.value = 0.9;
-    master.connect(ctx.destination);
+    hsFilter = ctx.createBiquadFilter();
+    hsFilter.type = 'lowpass';
+    hsFilter.frequency.value = 20000;
+    hsFilter.Q.value = 0.7;
+    hsGain = ctx.createGain();
+    master.connect(hsFilter);
+    hsFilter.connect(hsGain);
+    hsGain.connect(ctx.destination);
 
     sfxGain = ctx.createGain();
     musicGain = ctx.createGain();
@@ -119,22 +142,23 @@ const Sound = (() => {
   function tone(o) {
     if (!ctx) return;
 
-    const t0 = ctx.currentTime + (o.delay || 0);
+    const t0 = ctx.currentTime + (o.delay || 0) + extraDelay;
     const dur = o.dur;
 
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
 
     osc.type = o.type || 'sine';
+    voiceEnd = Math.max(voiceEnd, t0 + dur);
 
     osc.frequency.setValueAtTime(
-      Math.max(1, o.f0),
+      Math.max(1, o.f0 * curPitch),
       t0
     );
 
     if (o.f1) {
       osc.frequency.exponentialRampToValueAtTime(
-        Math.max(1, o.f1),
+        Math.max(1, o.f1 * curPitch),
         t0 + dur
       );
     }
@@ -161,7 +185,7 @@ const Sound = (() => {
   function noise(o) {
     if (!ctx) return;
 
-    const t0 = ctx.currentTime + (o.delay || 0);
+    const t0 = ctx.currentTime + (o.delay || 0) + extraDelay;
 
     const src = ctx.createBufferSource();
     src.buffer = noiseBuf;
@@ -170,15 +194,16 @@ const Sound = (() => {
     const filter = ctx.createBiquadFilter();
 
     filter.type = o.filterType || 'lowpass';
+    voiceEnd = Math.max(voiceEnd, t0 + o.dur);
 
     filter.frequency.setValueAtTime(
-      Math.max(1, o.f0),
+      Math.max(1, o.f0 * curPitch),
       t0
     );
 
     if (o.f1) {
       filter.frequency.exponentialRampToValueAtTime(
-        Math.max(1, o.f1),
+        Math.max(1, o.f1 * curPitch),
         t0 + o.dur
       );
     }
@@ -227,6 +252,21 @@ const Sound = (() => {
   // ============================================================
   // SOUND EFFECTS
   // ============================================================
+
+  // Simultaneous SFX allowed per priority: 0 = chatter (hits, shots,
+  // pickups), 1 = normal (kills, weapon cues), 2 = important (always plays).
+  const VOICE_LIMIT = [10, 16, Infinity];
+  const LOW_PRIO = new Set(['shoot', 'shootAlt', 'sawHit', 'shieldHit', 'gem', 'magnet']);
+  const HIGH_PRIO = new Set(['hurt', 'levelup', 'shieldBreak', 'bossWarn', 'eliteWarn',
+    'gameover', 'start', 'pause', 'unpause', 'select', 'portal', 'recipe', 'core']);
+
+  // Run a synth callback with every voice pushed later by sec seconds.
+  let extraDelay = 0;
+  function withDelay(sec, fn) {
+    const prev = extraDelay;
+    extraDelay += sec;
+    try { fn(); } finally { extraDelay = prev; }
+  }
 
   const SFX_DEFS = {
 
@@ -428,30 +468,134 @@ const Sound = (() => {
       }
     },
 
+    // Light hit: a dry "tick" transient over a short wooden body. Played at
+    // most every 55 ms, so a hundred enemies still read as a steady patter.
     hit: {
       minGap: 55,
+      prio: 0,
+      jitter: 0.09,
+      fn: () => {
+        noise({
+          f0: 2600,
+          f1: 900,
+          dur: 0.035,
+          vol: 0.055,
+          filterType: 'bandpass',
+          q: 1.4,
+          attack: 0.002
+        });
+
+        tone({
+          f0: 230,
+          f1: 120,
+          dur: 0.07,
+          vol: 0.09,
+          attack: 0.004,
+          type: 'triangle'
+        });
+      }
+    },
+
+    // Hit on an elite, warden or boss: a heavier thud so big targets feel
+    // solid even before they die.
+    hitHeavy: {
+      minGap: 90,
+      prio: 1,
+      jitter: 0.06,
       fn: () => {
         tone({
-          f0: 240,
-          f1: 160,
+          f0: 150,
+          f1: 58,
+          dur: 0.13,
+          vol: 0.17,
+          attack: 0.003
+        });
+
+        tone({
+          f0: 340,
+          f1: 170,
           dur: 0.06,
-          vol: 0.09,
-          attack: 0.010,
+          vol: 0.06,
+          attack: 0.003,
           type: 'triangle'
         });
 
         noise({
-          f0: 1200,
-          f1: 500,
-          dur: 0.03,
-          vol: 0.03,
-          filterType: 'lowpass'
+          f0: 1900,
+          f1: 300,
+          dur: 0.07,
+          vol: 0.08,
+          filterType: 'lowpass',
+          attack: 0.002
+        });
+      }
+    },
+
+    // Fires on the very frame the hit-stop freezes the action: sub-bass
+    // punch plus a sharp crack. Size follows the freeze length.
+    impact: {
+      minGap: 60,
+      prio: 2,
+      fn: (o) => {
+        const big = (o && o.big) || 0;
+        tone({
+          f0: 120 - big * 25,
+          f1: 36,
+          dur: 0.24 + big * 0.18,
+          vol: 0.30 + big * 0.12,
+          attack: 0.002
+        });
+
+        noise({
+          f0: 3400,
+          f1: 700,
+          dur: 0.05 + big * 0.03,
+          vol: 0.13 + big * 0.05,
+          filterType: 'bandpass',
+          q: 0.9,
+          attack: 0.001
+        });
+      }
+    },
+
+    // Plays when time resumes after a hit-stop, in step with the shadow
+    // shards flying apart: a short spray of glassy splinters.
+    shatter: {
+      minGap: 60,
+      prio: 2,
+      jitter: 0.05,
+      fn: (o) => {
+        const big = (o && o.big) || 0;
+        const n = 3 + big * 2;
+        for (let i = 0; i < n; i++) {
+          noise({
+            f0: 5200 - i * 520,
+            f1: 1500,
+            dur: 0.05 + big * 0.02,
+            vol: 0.05 + big * 0.015,
+            filterType: 'bandpass',
+            q: 3.5,
+            attack: 0.002,
+            delay: i * (0.022 + big * 0.008)
+          });
+        }
+
+        tone({
+          f0: 1760,
+          f1: 880,
+          dur: 0.12 + big * 0.1,
+          vol: 0.035,
+          type: 'triangle',
+          attack: 0.003,
+          delay: 0.01
         });
       }
     },
 
     die: {
       minGap: 70,
+      prio: 1,
+      jitter: 0.04,
       fn: () => {
         tone({
           f0: 520,
@@ -484,6 +628,7 @@ const Sound = (() => {
 
     dieElite: {
       minGap: 150,
+      prio: 2,
       fn: () => {
         tone({
           f0: 500,
@@ -526,6 +671,7 @@ const Sound = (() => {
 
     dieBoss: {
       minGap: 400,
+      prio: 2,
       fn: () => {
         tone({
           f0: 150,
@@ -2018,6 +2164,10 @@ const Sound = (() => {
     const now =
       performance.now();
 
+    const prio = def.prio !== undefined
+      ? def.prio
+      : LOW_PRIO.has(name) ? 0 : HIGH_PRIO.has(name) ? 2 : 1;
+
     if (
       lastPlay[name] &&
       now -
@@ -2027,22 +2177,90 @@ const Sound = (() => {
       return;
     }
 
-    // Global gate:
-    // prevents huge SFX spam.
-    if (
-      now -
-        lastAny <
-        20
-    ) {
+    // Global gate: only background chatter (hits, shots, pickups) is spaced
+    // out; a kill or a level-up is never swallowed because a hit just played.
+    if (prio === 0 && now - lastAny < 20) {
       return;
     }
 
-    lastAny = now;
+    // Voice limiter: count SFX still ringing. Low-priority sounds give way
+    // first, normal ones next; important cues always get through.
+    const t = ctx.currentTime;
+    let live = 0;
+    for (let i = activeVoices.length - 1; i >= 0; i--) {
+      if (activeVoices[i] <= t) activeVoices.splice(i, 1);
+      else live++;
+    }
+    if (live >= VOICE_LIMIT[prio]) {
+      stats.dropped[name] = (stats.dropped[name] || 0) + 1;
+      return;
+    }
+
+    if (prio === 0) lastAny = now;
 
     lastPlay[name] =
       now;
 
-    def.fn(opts);
+    // Pitch: small random jitter so repeats don't sound machine-gunned, and
+    // a rising ladder for quick kill chains (resets after a short lull).
+    let pitch = 1;
+    if (def.jitter) pitch *= 1 + (Math.random() * 2 - 1) * def.jitter;
+    if (name === 'die') {
+      killStreak = now - lastKillAt < 450 ? Math.min(killStreak + 1, 8) : 0;
+      lastKillAt = now;
+      pitch *= Math.pow(2, killStreak / 12);
+    }
+    if (opts && opts.pitch) pitch *= opts.pitch;
+
+    curPitch = pitch;
+    voiceEnd = t;
+    try {
+      def.fn(opts);
+    } finally {
+      curPitch = 1;
+    }
+    if (voiceEnd > t) activeVoices.push(voiceEnd);
+    stats.played[name] = (stats.played[name] || 0) + 1;
+    stats.peakVoices = Math.max(stats.peakVoices, activeVoices.length);
+  }
+
+  // Called by addHitStop() on the frame the action freezes. The impact lands
+  // at once, the whole mix is muffled for the length of the freeze, then the
+  // filter swings open with the shard "shatter" as time resumes.
+  function hitStop(ms) {
+    if (muted || !(ms > 0)) return;
+    init();
+    if (!ctx || !hsFilter) return;
+    const big = ms >= 80 ? 1 : 0;
+    const t = ctx.currentTime;
+    const hold = ms / 1000;
+    const f = hsFilter.frequency;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(f.value, t);
+    f.linearRampToValueAtTime(big ? 650 : 1100, t + 0.008);
+    f.setValueAtTime(big ? 650 : 1100, t + hold);
+    f.exponentialRampToValueAtTime(20000, t + hold + 0.16 + big * 0.12);
+    const g = hsGain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.82, t + 0.008);
+    g.setValueAtTime(0.82, t + hold);
+    g.linearRampToValueAtTime(1, t + hold + 0.12);
+
+    play('impact', { big });
+    // The shatter is scheduled at the end of the freeze (delay inside the
+    // synth), so it lands with the shards no matter the frame rate.
+    const def = SFX_DEFS.shatter;
+    const prevPitch = curPitch;
+    curPitch = 1 + (Math.random() * 2 - 1) * def.jitter;
+    voiceEnd = t;
+    try {
+      withDelay(hold + 0.012, () => def.fn({ big }));
+    } finally {
+      curPitch = prevPitch;
+    }
+    activeVoices.push(voiceEnd);
+    stats.played.shatter = (stats.played.shatter || 0) + 1;
   }
 
   // ============================================================
@@ -2113,6 +2331,14 @@ const Sound = (() => {
   return {
 
     play,
+
+    hitStop,
+
+    stats,
+
+    get hitStopCutoff() {
+      return hsFilter ? hsFilter.frequency.value : 20000;
+    },
 
     toggleMute,
 
