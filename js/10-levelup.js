@@ -41,6 +41,7 @@ function checkRecipes() {
     if (hasW && hasP) {
       g.recipesTriggered[r.id] = true;
       r.apply(p);
+      clampPlayerStats(p);
       const weapon = p.weapons.find(w => w.id === r.weapon);
       if (weapon) weapon.evolution = r.name;
       Sound.play('recipe');
@@ -81,8 +82,9 @@ function gainXp(amount) {
     p.xpToLevel = Math.floor(10 + p.level * 5 + p.level * p.level * 0.5);
     // Every level grants +5% Max HP and heals the gained amount.
     const hpBefore = p.maxHp;
-    p.maxHp = Math.max(hpBefore + 1, Math.round(hpBefore * 1.05));
-    p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - hpBefore));
+    // (compounding growth used to snowball past 2,000 HP: capped by STAT_CAPS)
+    p.maxHp = Math.min(Math.max(hpBefore, STAT_CAPS.maxHp), Math.max(hpBefore + 1, Math.round(hpBefore * 1.05)));
+    p.hp = Math.min(p.maxHp, p.hp + Math.max(0, p.maxHp - hpBefore));
     game.pendingLevelUps++;
     if (!game.levelUpPending) showLevelUp();
   }
@@ -205,6 +207,8 @@ function confirmChoice(index) {
   const choices = game.levelUpChoices;
   if (!choices || index < 0 || index >= choices.length) return;
   choices[index].apply();
+  clampPlayerStats(game.player);
+  checkRecipes();
   Sound.play('select');
   game.pendingLevelUps--;
   game.levelUpChoices = null;
@@ -243,15 +247,16 @@ function generateChoices() {
 
   // Existing weapon upgrades (rarer cards jump more levels; no level cap)
   for (const w of p.weapons) {
-    if (!bannedW.has(w.id)) {
+    const cap = weaponLevelCap(w);
+    if (!bannedW.has(w.id) && w.level < cap) {
       const def = WEAPON_DEFS[w.id];
       const rk = rollRarityKey(p.luck);
       const rd = RARITY_DEFS[rk];
-      const toLvl = w.level + 1 + rd.bonus;
+      const toLvl = Math.min(cap, w.level + 1 + rd.bonus);
       pool.push({
         key: w.id, icon: def.icon, name: def.name, rarity: rk,
         desc: weaponUpgradeDescription(w,toLvl) + (w.evolution ? ' · ' + w.evolution : ''),
-        levelText: `Level ${w.level} → ${toLvl} · ${rd.name}`,
+        levelText: `Level ${w.level} → ${toLvl}${toLvl >= cap ? ' (MAX)' : ''} · ${rd.name}`,
         autoRank: 0,
         apply: () => { w.level = Math.max(w.level, toLvl); }
       });
@@ -266,7 +271,7 @@ function generateChoices() {
         (!isChestWeapon(id) || metaWeaponUnlocked(id))) {
       const rk = rollRarityKey(p.luck);
       const rd = RARITY_DEFS[rk];
-      const startLvl = 1 + rd.bonus;
+      const startLvl = Math.min(WEAPON_MAX_LEVEL, 1 + rd.bonus);
       pool.push({
         key: id, icon: def.icon, name: def.name, rarity: rk,
         desc: def.desc + (startLvl > 1 ? ` · starts at level ${startLvl}` : ' (NEW)'),
@@ -283,18 +288,23 @@ function generateChoices() {
   for (const key of passiveKeys) {
     const def = PASSIVE_DEFS[key];
     if (bannedP.has(key)) continue;
+    if (def.max === undefined && p.passives.filter(n => n === def.name).length >= PASSIVE_MAX_PICKS) continue;
     // Skip passives that can't do anything with the weapons currently owned
     // (e.g. no Duplicator while rocking a Holy Shield only).
     if (!passiveHasEffect(key, p.weapons)) continue;
     if (def.max !== undefined) {
       const ownedCount = p.passives.filter(n => n === def.name).length;
       if (ownedCount >= def.max) continue;
+      // Revive charges can also come from the Aegis meta upgrade: hide the card
+      // when the shared 2-charge limit is already full, so it is never a dud.
+      if (key === 'revive' && (p.revives || 0) >= def.max) continue;
     }
     let rk = rollRarityKey(p.luck);
     const rd = RARITY_DEFS[rk];
     // Finite charges cannot grant fractional effects or exceed their cap.
     // Label capped cards by their actual value, rather than wasting a high tier.
-    const remaining = def.max === undefined ? Infinity : def.max - p.passives.filter(n => n === def.name).length;
+    let remaining = def.max === undefined ? Infinity : def.max - p.passives.filter(n => n === def.name).length;
+    if (key === 'revive') remaining = Math.min(remaining, def.max - (p.revives || 0));
     const stacks = def.max === undefined ? rd.stacks : Math.min(remaining, Math.floor(rd.stacks));
     if (def.max !== undefined) rk = stacks > 1 ? 'rare' : 'common';
     pool.push({
@@ -315,7 +325,22 @@ function generateChoices() {
   // Weighted shuffle and pick 3 (higher weight => more likely to surface)
   for (const item of pool) item._rk = -Math.log(1 - Math.random()) / (item.weight || 1);
   pool.sort((a, b) => a._rk - b._rk);
-  return pool.slice(0, 3);
+  const picks = pool.slice(0, 3);
+  // Fully capped build: fill the empty slots with sustain / reward cards so a
+  // level-up never shows an empty or partial screen.
+  const fillers = [
+    { key: '_heal', icon: '💖', name: 'Second Wind', rarity: 'common', desc: 'Restore 30% of max HP',
+      levelText: 'Build complete', autoRank: 3,
+      apply: () => { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.30); } },
+    { key: '_shards', icon: '💠', name: 'Umbra Cache', rarity: 'rare', desc: '+6 Umbra Shards',
+      levelText: 'Build complete', autoRank: 3,
+      apply: () => { game.essenceCollected = (game.essenceCollected || 0) + 6; } },
+    { key: '_might', icon: '⚔️', name: 'Last Edge', rarity: 'common', desc: '+3% Damage',
+      levelText: 'Build complete', autoRank: 3,
+      apply: () => { p.dmgMult *= 1.03; } }
+  ];
+  for (const f of fillers) { if (picks.length >= 3) break; picks.push(f); }
+  return picks;
 }
 
 function applyPassiveStrength(p, def, strength) {

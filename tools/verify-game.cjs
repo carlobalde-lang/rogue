@@ -3,13 +3,10 @@ const path = require('path');
 const assert = require('assert');
 const root = path.resolve(__dirname, '..');
 require('fs').mkdirSync(path.join(root, 'artifacts'), { recursive: true });
-const { chromium } = (() => {
-  try { return require('playwright'); }
-  catch { return require(path.join(require('os').homedir(), '.cache', 'codex-runtimes', 'codex-primary-runtime', 'dependencies', 'node', 'node_modules', 'playwright')); }
-})();
+const { chromium, launchOptions } = require('./playwright.cjs');
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch(launchOptions());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -44,7 +41,7 @@ const { chromium } = (() => {
     assert(Object.keys(game.recipesTriggered).length === RECIPES.length, 'Recipes missing');
     assert(p.weapons.filter(w => w.evolution).length === RECIPES.length, 'Evolution labels missing');
     p.level = 30; update(16);
-    const expected = (1 + (game.time / 60000) * (0.95 + (game.time / 60000) / 9) + 29 * 0.12) * difficultyScale();
+    const expected = (1 + (game.time / 60000) * (0.9 + (game.time / 60000) / 12) + 29 * 0.12) * difficultyScale();
     assert(Math.abs(game.difficultyMult - expected) < 1e-8, 'Difficulty mismatch');
     const id = BIOME_IDS.find(id => BIOME_DEFS[id].weapon);
     game.explorationTarget = id;

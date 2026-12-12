@@ -228,7 +228,7 @@
     game.dev.enemyDmgMult = 1;
     game.dev.xpMult = 1;
     game.dev.godMode = false;
-    game.dev.enemyCap = 800;
+    game.dev.enemyCap = IS_MOBILE ? 400 : 800;
     game.dev.difficultyOverride = 0;
     game.dev.waveIntervalMult = 1;
     game.dev.eliteIntervalMult = 1;

@@ -211,7 +211,14 @@ function metaUpgradeLevel(id) { return meta.upgrades[id] || 0; }
 function metaHeartCleared(id) { return Array.isArray(meta.hearts) && meta.hearts.indexOf(id) !== -1; }
 function markHeartCleared(id) {
   if (!Array.isArray(meta.hearts)) meta.hearts = [];
-  if (meta.hearts.indexOf(id) === -1) { meta.hearts.push(id); saveMeta(); }
+  if (meta.hearts.indexOf(id) === -1) meta.hearts.push(id);
+  if (!meta.heartClears || typeof meta.heartClears !== 'object') meta.heartClears = {};
+  meta.heartClears[id] = (meta.heartClears[id] || 0) + 1;
+  saveMeta();
+}
+// How many times this heart's Guardian has been slain across all runs.
+function metaHeartClears(id) {
+  return (meta && meta.heartClears && meta.heartClears[id]) || 0;
 }
 
 // --- Ban list: items excluded from level-up choices for the next run ---

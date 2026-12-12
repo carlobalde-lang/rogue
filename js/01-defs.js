@@ -30,6 +30,31 @@ function rollRarityKey(luck = 0) {
   return 'legendary';
 }
 
+// --- Scaling caps ---
+// Weapons stop at level 8; an evolved weapon (recipe completed) may keep
+// levelling to 12. Passives can be picked at most PASSIVE_MAX_PICKS times
+// (Revive keeps its own max). Player stats are clamped by clampPlayerStats().
+const WEAPON_MAX_LEVEL = 8;
+const EVOLVED_MAX_LEVEL = 12;
+const PASSIVE_MAX_PICKS = 5;
+const STAT_CAPS = {
+  minCdMult: 0.45,      // cooldown multiplier floor (-55% at most)
+  maxHp: 500,           // hard ceiling on max HP
+  maxSpeedMult: 1.75,   // move speed at most 175% of the run's starting speed
+  maxPickupRange: 420,
+  maxRegen: 4           // HP/s
+};
+function weaponLevelCap(w) { return w && w.evolution ? EVOLVED_MAX_LEVEL : WEAPON_MAX_LEVEL; }
+function clampPlayerStats(p) {
+  if (!p) return;
+  p.cdMult = Math.max(STAT_CAPS.minCdMult, p.cdMult);
+  p.maxHp = Math.min(STAT_CAPS.maxHp, p.maxHp);
+  p.hp = Math.min(p.hp, p.maxHp);
+  if (p.baseSpeed) p.speed = Math.min(p.baseSpeed * STAT_CAPS.maxSpeedMult, p.speed);
+  p.pickupRange = Math.min(STAT_CAPS.maxPickupRange, p.pickupRange);
+  p.regen = Math.min(STAT_CAPS.maxRegen, p.regen);
+}
+
 // --- Weapon definitions — add new weapons here ---
 const WEAPON_DEFS = {
   magicBolt: {

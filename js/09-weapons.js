@@ -11,7 +11,7 @@ function effectiveArea(baseArea) {
 
 const WEAPON_DAMAGE_SCALE = 0.80;
 
-function getWeaponStats(weapon) {
+function rawWeaponStats(weapon) {
   const def = WEAPON_DEFS[weapon.id];
   const lvl = weapon.level;
   const g = game.player;
@@ -151,6 +151,17 @@ function staffTipPos(p, alongA) {
     x: tipX + Math.cos(alongA) * 5,
     y: tipY + Math.sin(alongA) * 5
   };
+}
+
+// Final stats with a cooldown floor: no weapon fires faster than 30% of its
+// base interval (and never under 90 ms), whatever its level, Haste or recipes.
+function getWeaponStats(weapon) {
+  const stats = rawWeaponStats(weapon);
+  const def = WEAPON_DEFS[weapon.id];
+  if (stats && stats.rate > 0 && def && def.baseRate > 0) {
+    stats.rate = Math.max(stats.rate, def.baseRate * 0.30, 90);
+  }
+  return stats;
 }
 
 function fireWeapons() {

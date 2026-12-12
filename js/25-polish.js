@@ -70,7 +70,7 @@ function explorationTarget() {
   if (game.guardian) return game.guardian.biomeId;
   let best = null, distance = Infinity;
   for (const id of BIOME_IDS) {
-    if (!BIOME_DEFS[id].weapon || heartCleared(id)) continue;
+    if (!BIOME_DEFS[id].weapon || heartPurifiedThisRun(id)) continue;
     const d = dist(p, chestPos(id));
     if (d < distance) { best = id; distance = d; }
   }

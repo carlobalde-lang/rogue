@@ -72,10 +72,11 @@ function updateUI() {
   document.getElementById('timer').textContent = formatTime(g.time);
   document.getElementById('kills').textContent = `Kills: ${g.kills}   💠 ${g.essenceCollected || 0}`;
   document.getElementById('level-display').textContent = `LVL ${p.level}`;
+  if (typeof updateRunGoalHud === 'function') updateRunGoalHud();
   const bl = document.getElementById('biome-label');
   if (bl) {
     const bm = playerBiome();
-    const chestStill = BIOME_DEFS[bm].weapon && !heartCleared(bm);
+    const chestStill = BIOME_DEFS[bm].weapon && !heartPurifiedThisRun(bm);
     const stormTag = g.storm ? ' • ' + STORM_DEFS[g.storm.id].name : '';
     bl.textContent = (BIOME_DEFS[bm].name + (chestStill ? ' ◆' : '') + stormTag).toUpperCase();
     bl.style.color = chestStill ? '#ffd24d' : g.storm ? '#9fd7ff' : '#9fd8ff';
@@ -274,8 +275,9 @@ function returnToMenu() {
   if (typeof updateMetaStarts === 'function') updateMetaStarts();
 }
 
-function endGame() {
+function endGame(victory) {
   if (!game || game.gameOver) return;
+  victory = victory === true;
   game.gameOver = true;
   game.running = false;
   game.manualPause = false;
@@ -283,7 +285,7 @@ function endGame() {
 
   // Balance telemetry: build + download the run log upfront, before the
   // game-over screen reuses any state.
-  if (window.runLog) runLog.finish('death');
+  if (window.runLog) runLog.finish(victory ? 'victory' : 'death');
 
   document.getElementById('pause-screen').style.display = 'none';
   document.getElementById('pause-btn').style.display = 'none';
@@ -295,8 +297,17 @@ function endGame() {
 
   const earned = typeof grantRunRewards === 'function' ? grantRunRewards() : 0;
 
+  const titleEl = document.getElementById('gameover-title');
+  if (titleEl) {
+    titleEl.textContent = victory ? 'VICTORY' : 'GAME OVER';
+    titleEl.style.color = victory ? '#ffd24d' : '';
+  }
+  const victoryLine = victory
+    ? `<div style="color:#ffd24d;font-size:18px;margin-bottom:12px;">The Shadow Sovereign has fallen.` +
+      `<br><span style="color:#d9c9ff">Victory bonus: 💠 ${game.victoryBonus || 0}</span></div>`
+    : '';
   document.getElementById('gameover-stats').innerHTML =
-    bestBadge +
+    victoryLine + bestBadge +
     `Time Survived: <span style="color:#ffd700">${formatTime(game.time)}</span><br>` +
     `Enemies Killed: <span style="color:#f44">${game.kills}</span><br>` +
     `Level Reached: <span style="color:#4cf">${game.player.level}</span>` +
@@ -306,7 +317,7 @@ function endGame() {
       : '');
   document.getElementById('game-over-screen').style.display = 'flex';
   Sound.stopMusic();
-  Sound.play('gameover');
+  Sound.play(victory ? 'levelup' : 'gameover');
 }
 
 // Damage-numbers toggle (pause menu): persists the choice and restyles the
