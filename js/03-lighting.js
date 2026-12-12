@@ -542,6 +542,8 @@ function drawLighting(cx, cy, w, h) {
   L.drawImage(_lightStatic,
     Math.round(dx * DPR), Math.round(dy * DPR), Math.round(w * DPR), Math.round(h * DPR),
     0, 0, w, h);
+  // Player effects (projectiles, lightning, explosions) carve the darkness.
+  if (typeof carveFxLights === 'function') carveFxLights(L);
 
   ctx.drawImage(lightCanvas, 0, 0, w, h);
 }

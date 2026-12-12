@@ -45,8 +45,11 @@ function shadowAccent(hex, kind) {
   // Nearly black bodies, slightly coloured folds, and a pale supernatural gaze.
   return {
     ink: shade(.19, 5), fold: shade(.30, 10), limb: shade(.23, 7), plate: shade(.32, 12),
-    eyes: 'rgb(' + tint.map((v, i) => Math.round(v * .65 + source[i] * .12 + 75)).join(',') + ')',
-    rim: shade(.35, 24), vein: shade(.40, 26)
+    eyes: 'rgb(' + tint.map((v, i) => Math.min(255, Math.round(v * .55 + source[i] * .12 + 118))).join(',') + ')',
+    rim: shade(.35, 24), vein: shade(.40, 26),
+    // Pale rim traced around the solid silhouette so shadows stay readable on
+    // dark ground (ruins at night, taiga, swamp). Baked once per frame sprite.
+    outline: tint.map(v => Math.min(255, Math.round(v * .55 + 105)))
   };
 }
 
@@ -173,7 +176,7 @@ function bakeLivingShadow(kind, frame, accent) {
     const blink = frame === 7 ? .5 : 1;
     for (let i = 0; i < p.eyes; i++) {
       const x = offset + (i - (p.eyes - 1) / 2) * 11 + (p.dart ? R * .55 : 0);
-      c.fillStyle = colour.vein; c.globalAlpha = .55; c.fillRect(x - 5, y - 3, 10, 6);
+      c.fillStyle = colour.eyes; c.globalAlpha = .28; c.fillRect(x - 6, y - 4, 12, 8);
       c.globalAlpha = 1; c.fillStyle = colour.eyes;
       c.fillRect(x - 3, y - 1 + (i % 2), p.eyes === 1 ? 7 : 5, 3 * blink);
       c.fillStyle = '#f0edf5'; c.fillRect(x - 1, y, 2, blink);
@@ -189,7 +192,29 @@ function bakeLivingShadow(kind, frame, accent) {
     c.fillRect(x, y, i % 2 ? 2 : 3, 3 + i % 3);
   }
   c.globalAlpha = 1;
+  outlineShadowSprite(cv, colour.outline);
   return cv;
+}
+
+// One-pixel outline around the opaque body (smoke and motes stay soft): every
+// transparent pixel touching a solid one gets the pale rim colour.
+function outlineShadowSprite(cv, rgb) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  let img;
+  try { img = c.getImageData(0, 0, W, H); } catch (e) { return; }
+  const d = img.data, solid = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) solid[i] = d[i * 4 + 3] > 150 ? 1 : 0;
+  const oa = .8;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (solid[i]) continue;
+    if (!(solid[i - 1] | solid[i + 1] | solid[i - W] | solid[i + W] |
+          solid[i - W - 1] | solid[i - W + 1] | solid[i + W - 1] | solid[i + W + 1])) continue;
+    const k = i * 4, a0 = d[k + 3] / 255, a = oa + a0 * (1 - oa);
+    for (let ch = 0; ch < 3; ch++) d[k + ch] = Math.round((rgb[ch] * oa + d[k + ch] * a0 * (1 - oa)) / a);
+    d[k + 3] = Math.round(a * 255);
+  }
+  c.putImageData(img, 0, 0);
 }
 
 drawShadowBody = function(context, enemy, x, y, radius, time, phase, palette) {

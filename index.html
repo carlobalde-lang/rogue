@@ -150,8 +150,8 @@ canvas { display: block; touch-action: none; }
   animation: pixBannerFloat 3.2s ease-in-out infinite;
 }
 @keyframes pixBannerFloat {
-  0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 10px rgba(255,215,0,0.25)); }
-  50%      { transform: translateY(-6px); filter: drop-shadow(0 0 22px rgba(255,215,0,0.65)); }
+  0%, 100% { transform: translateY(0); filter: drop-shadow(4px 6px 0 rgba(36,10,64,0.85)) drop-shadow(0 0 10px rgba(255,215,0,0.25)); }
+  50%      { transform: translateY(-6px); filter: drop-shadow(8px 12px 2px rgba(36,10,64,0.55)) drop-shadow(0 0 22px rgba(255,215,0,0.65)); }
 }
 #start-subtitle { color: #888; font-size: 18px; margin-bottom: 40px; }
 #start-btn {
@@ -376,6 +376,7 @@ body { overscroll-behavior: none; position: fixed; width: 100%; height: 100%; }
 .hub-card.selected { border-color: #ffd700; box-shadow: 0 0 16px rgba(255,215,0,0.35); }
 .hub-icon { font-size: 30px; margin-bottom: 6px; }
 .pix-ico { image-rendering: pixelated; vertical-align: middle; display: inline-block; }
+.pix-glyph { width: 1.3em; height: 1.3em; margin: -0.2em 0.1em 0 0; }
 .hub-name { color: #fff; font-size: 15px; font-weight: bold; margin-bottom: 4px; }
 .hub-meta { color: #89c; font-size: 11px; margin: 8px 0 10px; }
 .hub-desc { color: #99a; font-size: 11px; line-height: 1.4; min-height: 30px; }
@@ -809,6 +810,8 @@ body { overscroll-behavior: none; position: fixed; width: 100%; height: 100%; }
 <script src="js/26-living-shadows.js"></script>
 <script src="js/27-world-detail.js"></script>
 <script src="js/28-run-goal.js"></script>
+<!-- Hit feedback, effect lights, pixel layer, vignette/grain -->
+<script src="js/29-graphics-fx.js"></script>
 <script src="js/14-main.js"></script>
 <!-- Dev menu & FPS (builds panel on load) -->
 <script src="js/16-dev.js"></script>

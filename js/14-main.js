@@ -46,7 +46,12 @@ function gameLoop(timestamp) {
     simAcc = Math.min(simAcc + raw, SIM_ACC_MAX);
     const stepMs = simStepMs();
     let steps = 0;
-    if (!game.paused && !game.gameOver) {
+    if (!game.paused && !game.gameOver && game.hitStop > 0) {
+      // Hit-stop: hold the simulation for a few real-time ms on heavy kills;
+      // the renderer keeps drawing the frozen frame (shake still decays).
+      game.hitStop = Math.max(0, game.hitStop - raw);
+      simAcc = 0;
+    } else if (!game.paused && !game.gameOver) {
       while (simAcc >= stepMs && steps < SIM_MAX_STEPS) {
         // Snapshot camera + player BEFORE the step so the renderer can
         // interpolate between "just finished" and "about to happen" and render

@@ -17,6 +17,7 @@
   // The original emoji lives in the defs' `icon` fields, so we never
   // duplicate the glyph list here.
   function emojiFor(kind, id) {
+    if (kind === 'g') return id;   // raw glyph (menu buttons, labels)
     if (kind === 'w') return WEAPON_DEFS[id] && WEAPON_DEFS[id].icon;
     if (kind === 'p') return PASSIVE_DEFS[id] && PASSIVE_DEFS[id].icon;
     if (kind === 'u') {
@@ -142,6 +143,66 @@
     const s = Math.max(10, (size || 28) * 2);
     return '<img class="pix-ico" src="' + dataUrl(kind, id) + '" width="' + s + '" height="' + s + '" alt="">';
   };
+
+  // Menus: swap every emoji in the menu screens for the same posterized pixel
+  // version the weapon cards use, so buttons, labels and titles share one
+  // style instead of mixing OS emoji with pixel art. A MutationObserver keeps
+  // dynamically written text (wallet, best runs, guide tabs) in step. The
+  // in-game HUD is left alone: it rewrites its text every frame.
+  const EMOJI_RE = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+  const MENU_ROOTS = ['start-screen', 'hub-screen', 'guide-screen', 'pause-screen',
+    'game-over-screen', 'warp-menu', 'levelup-screen'];
+  window.pixelGlyphHTML = function (glyph) {
+    return '<img class="pix-ico pix-glyph" src="' + dataUrl('g', glyph) + '" alt="">';
+  };
+  function pixelizeTextNode(node) {
+    const text = node.nodeValue;
+    EMOJI_RE.lastIndex = 0;
+    if (!text || !EMOJI_RE.test(text)) return;
+    const parent = node.parentNode;
+    if (!parent || parent.nodeName === 'SCRIPT' || parent.nodeName === 'STYLE' ||
+        parent.nodeName === 'OPTION' || parent.nodeName === 'TEXTAREA') return;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    EMOJI_RE.lastIndex = 0;
+    for (const m of text.matchAll(EMOJI_RE)) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const img = document.createElement('img');
+      img.className = 'pix-ico pix-glyph';
+      img.alt = '';
+      img.src = dataUrl('g', m[0]);
+      frag.appendChild(img);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    parent.replaceChild(frag, node);
+  }
+  function pixelizeEmojiIn(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { pixelizeTextNode(root); return; }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) pixelizeTextNode(n);
+  }
+  window.pixelizeEmojiIn = pixelizeEmojiIn;
+  function wireMenuGlyphs() {
+    if (typeof MutationObserver !== 'function') return;
+    const obs = new MutationObserver(records => {
+      for (const r of records) {
+        if (r.type === 'characterData') pixelizeTextNode(r.target);
+        else for (const n of r.addedNodes) pixelizeEmojiIn(n);
+      }
+    });
+    for (const id of MENU_ROOTS) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      pixelizeEmojiIn(el);
+      obs.observe(el, { childList: true, subtree: true, characterData: true });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireMenuGlyphs);
+  else setTimeout(wireMenuGlyphs, 0);
 
   // Copy for canvas rendering (floating statue icons and the like). Cached
   // once per icon; an unloaded image renders nothing, so drawing is guarded.
