@@ -438,7 +438,7 @@ function wgRender(cx, cy, w, h, t) {
     gl.enableVertexAttribArray(L.a_size);
     gl.vertexAttribPointer(L.a_size, 2, gl.FLOAT, false, 16, 8);
     WG.ext.vertexAttribDivisorANGLE(L.a_size, 1);
-    gl.uniform1f(L.u_width, 1);
+    gl.uniform1f(L.u_width, GRASS_WIND_TYPES[gi].lw || 1);   // thicker blades on prairie thickets
     gl.uniform3fv(L.u_light, WG.cols[gi][0]);
     gl.uniform3fv(L.u_glint, WG.cols[gi][1]);
     const wind = WG.wind[gi] || [1, 0, 1];
