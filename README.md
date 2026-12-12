@@ -21,6 +21,7 @@ Copia ottimizzata del gioco originale (`Roguelike`), che resta invariato.
 - **Nemici leggibili:** ogni ombra ha un contorno chiaro di 1 pixel nel colore del suo archetipo e occhi più luminosi. Il contorno è calcolato una volta sola nello sprite in cache (`js/26-living-shadows.js`).
 - **Terreno più calmo:** variazione delle piastrelle ridotta, lastre delle rovine meno frequenti e più tenui, riflessi dell'erba di prateria, savana e canyon attenuati.
 - **Acqua, ghiaccio e lava:** angoli esterni arrotondati e una riva (schiuma, bordo di crosta) solo sui lati verso la terra. La lava non ha più il bordo per piastrella che la faceva sembrare un muro di mattoni.
+- **Boschetti della prateria:** i cespugli d'erba alta sono ostacoli invalicabili ma prima si confondevano col prato. Ora hanno fili verde scuro e una base scura arrotondata, così si vedono da lontano.
 - **Riscontro dei colpi:** alla morte le ombre si spezzano in schegge scure con il bordo colorato; élite e guardiani fermano l'azione per 45 ms (boss 110 ms) e scuotono la telecamera; anche Fire Blast e Soul Harvest danno un leggero tremolio.
 - **Luce delle armi:** proiettili, fulmini ed esplosioni aprono buchi nell'oscurità e aggiungono un alone colorato (massimo 28 luci, 12 su mobile; solo con illuminazione attiva).
 - **Stile pixel:** proiettili, fulmini e particelle sono disegnati a metà risoluzione e ingranditi senza sfumatura, con la stessa grana di mago, alberi e ombre (qualità 0–1).

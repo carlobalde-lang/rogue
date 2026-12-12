@@ -1500,6 +1500,28 @@ function drawHazardTileSoft(c, px, py, type, r, wx, wy) {
   c.restore();
 }
 
+function drawThicketBase(c, px, py, wx, wy) {
+  const open = (dx, dy) => getTile(wx + dx * TILE, wy + dy * TILE) !== T_TALLGRASS;
+  const L = open(-1, 0), R = open(1, 0), U = open(0, -1), D = open(0, 1);
+  const x0 = px - (L ? 0 : TILE), y0 = py - (U ? 0 : TILE);
+  const x1 = px + TILE + (R ? 0 : TILE), y1 = py + TILE + (D ? 0 : TILE);
+  const edge = hazardEdgePath(x0 + (L ? 1 : 0), y0 + (U ? 1 : 0), x1 - (R ? 1 : 0), y1 - (D ? 1 : 0),
+    L, R, U, D, 12);
+  c.save();
+  c.beginPath(); c.rect(px, py, TILE, TILE); c.clip();
+  c.fillStyle = '#16260f'; c.fill(edge);
+  // Leafy texture: a few darker clumps so the block isn't a flat slab.
+  const r = seed2(Math.floor(wx / TILE) * 7 + 1, Math.floor(wy / TILE) * 5 + 3) * 2;
+  c.save(); c.clip(edge);
+  c.fillStyle = '#0d1909';
+  c.beginPath(); c.ellipse(px + 8 + r * 8, py + 10 + r * 5, 7, 5, 0, 0, PI2); c.fill();
+  c.beginPath(); c.ellipse(px + 22 - r * 6, py + 22 - r * 4, 6, 4, 0, 0, PI2); c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(8,14,5,0.85)'; c.lineWidth = 3; c.stroke(edge);
+  c.strokeStyle = 'rgba(176,214,104,0.55)'; c.lineWidth = 1.2; c.stroke(edge);
+  c.restore();
+}
+
 // --- Decorative props (non-colliding scenery, kept inside their tile) ---
 function drawPropTile(c, type, px, py, r, hgt, skipLight, part) {
   const bx = px + 16;
@@ -1593,7 +1615,7 @@ function drawPropTile(c, type, px, py, r, hgt, skipLight, part) {
   } else if (type === 'drygrass') {     // desert: thin pale scruff
     grassMat(GRASS_DARK.drygrass, '#cfa65c', 12, 8, 4);
   } else if (type === 'prairiegrass') { // impassable thicket: twice as thick as any grass mat
-    grassMat(GRASS_DARK.prairiegrass, '#54722a', 42, 18, 10, 36, 28, 3);
+    grassMat('#142a12', '#2a5224', 42, 18, 10, 36, 28, 3);
   } else if (type === 'tree') {                     // FOREST TREE - TOP DOWN
     c.fillStyle = 'rgba(0,0,0,0.22)';
     c.fillRect(bx - 12, by - 7, 24, 8);
@@ -2237,6 +2259,10 @@ function drawFloorTile(c, px, py, lx, ly, cx, cy) {
   // Hazard surface (pool-based maps decide south lava & north ice)
   const haz = ownHazardAt(wx, wy);
   if (haz !== HAZARD_NONE) drawHazardTileSoft(c, px, py, haz, r, wx, wy);
+
+  // Prairie thickets are impassable: give them a dark hedge footprint with
+  // rounded corners and a lit rim so they never blend into the open mat.
+  if (getTile(wx, wy) === T_TALLGRASS) drawThicketBase(c, px, py, wx, wy);
 
   // Grass mat always bakes below the props (colour/density follow the biome
   // temperature). Only real objects (scree rocks) scatter as small ground
