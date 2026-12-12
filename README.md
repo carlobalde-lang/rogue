@@ -2,6 +2,20 @@
 
 Apri `index.html` in un browser moderno. Il gioco salva i progressi permanenti nel browser.
 
+## Versione 2 (questa cartella)
+
+Copia ottimizzata del gioco originale (`Roguelike`), che resta invariato.
+
+- **Obiettivo della partita:** purifica 3 cuori oppure sopravvivi fino a 15:00 per evocare lo **Shadow Sovereign**. Sconfiggerlo vince la partita: schermata VICTORY e bonus di frammenti (`(150 + 40 × cuori) × scala difficoltà`). Codice in `js/28-run-goal.js`.
+- **Limiti di crescita:** armi al massimo livello 8, livello 12 se la ricetta è completata; ogni passiva al massimo 5 volte; ricarica minima 30% del valore base (mai sotto 90 ms); vita massima 500; velocità massima 175% di quella iniziale; raccolta 420; rigenerazione 4 HP/s. A costruzione completa le carte vuote diventano cura, frammenti o +3% danno. Costanti in `js/01-defs.js` (`WEAPON_MAX_LEVEL`, `STAT_CAPS`).
+- **Primi tre minuti più morbidi:** le ondate partono al 30% e arrivano al 100% a 3:00; i nemici normali generati in quella fase valgono più esperienza (fino a 2,5×), così il ritmo dei livelli resta invariato. Sciami solo dopo il primo minuto.
+- **Guardiani ripetibili:** un cuore purificato nelle partite precedenti resta un portale, ma il suo Guardiano si risveglia come **Ascended Guardian** (I–IV): +40% vita e +12% danno per livello, +20/+10 frammenti per livello. Lo sblocco permanente dell'arma resta un bonus unico. Arma già al massimo: +15 frammenti.
+- **Correzioni:** perdita di focus o cambio scheda azzerano i tasti e mettono in pausa; la carta Revive non compare se hai già 2 cariche (anche da Aegis); la vita guadagnata con i livelli rispetta il limite.
+- **Mobile:** limite di 400 nemici contemporanei (desktop 800).
+- **Struttura:** `js/13-render.js` è diviso in `js/render/13a…13f` (personaggi, mondo, nemici, erba, frame, sovrapposizioni), caricati in ordine con lo stesso comportamento. I moduli ES non sono stati introdotti: il browser li blocca aprendo `index.html` da file (`file://`), quindi il gioco richiederebbe un server locale.
+- **Test:** `npm install`, poi `npm run setup` (scarica Chromium di Playwright) e `npm test`. Per usare Edge imposta la variabile d'ambiente `BROWSER_CHANNEL=msedge` prima di `npm test`. `npm run balance` ripete le simulazioni del bot.
+
+
 ## Revisione grafica e gameplay
 
 - Interfaccia dark fantasy, carte e icone con cornici coerenti; armi evolute segnalate da un diamante dorato.
@@ -38,8 +52,8 @@ Le coppie arma/passiva della guida conservano i bonus precedenti e aggiungono:
 
 ## Verifica
 
-`tools/verify-game.cjs` esegue una prova in Edge con Playwright: avvio, rarità, ricette, comportamenti delle armi, ricompense, tutti i biomi, quattro livelli grafici e viewport mobile. Salva le schermate in `artifacts/`.
+`tools/verify-game.cjs` esegue una prova con Playwright (Chromium incluso, oppure Edge con `BROWSER_CHANNEL=msedge`): avvio, rarità, ricette, comportamenti delle armi, ricompense, tutti i biomi, quattro livelli grafici e viewport mobile. Salva le schermate in `artifacts/`.
 
-Le verifiche usano Playwright disponibile nel progetto oppure il runtime locale di Codex. Le schermate generate restano escluse da Git.
+Le verifiche usano Playwright installato con `npm install`. Le schermate generate restano escluse da Git.
 
 Il bilanciamento va ulteriormente valutato con partite complete e build diverse; la verifica automatica controlla il funzionamento dei sistemi.

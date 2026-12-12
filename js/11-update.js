@@ -569,7 +569,8 @@ function updateSpawning(dt) {
   if (g.waveTimer <= 0) {
     spawnWave();
     if (window.runLog) runLog.addSpawnType('wave');
-    g.waveTimer = Math.max(1100, 3000 - g.difficultyMult * 100) * 0.85 * (g.dev.waveIntervalMult || 1) * stormMult;
+    g.waveTimer = Math.max(1100, 3000 - g.difficultyMult * 100) * 0.85 * (g.dev.waveIntervalMult || 1) * stormMult
+      * (1 + 0.5 * (1 - openingRamp()));   // waves also come less often early on
   }
 
   g.eliteTimer -= dt;
@@ -1165,6 +1166,19 @@ const HEART_COUNT_RANGE = 600;    // inside this radius the countdown runs; beyo
 const WARP_CHARGE_MS = 900;       // hold-to-warp on a cleared portal
 
 // A heart is usable as a portal if it was cleared this run OR in any past run.
+// Purified during THIS run: the Guardian is dead and won't respawn until the
+// next run. heartCleared() (below) also counts hearts purified in past runs,
+// which keep working as warp portals.
+function heartPurifiedThisRun(id) {
+  return !!(game && game.openedChests[id]);
+}
+
+// Guardians are repeatable: a heart purified in an earlier run reawakens as an
+// Ascended Guardian, stronger with each previous kill (capped).
+function guardianTier(biomeId) {
+  return typeof metaHeartClears === 'function' ? Math.min(4, metaHeartClears(biomeId)) : 0;
+}
+
 function heartCleared(id) {
   return !!game.openedChests[id] ||
     (typeof metaHeartCleared === 'function' && metaHeartCleared(id));
@@ -1177,18 +1191,20 @@ function spawnGuardian(biomeId) {
   const def = ENEMY_DEFS.boss;
   const dm = g.difficultyMult;
   const pos = chestPos(biomeId);
-  const radius = def.radius(dm) * 1.15;
-  const hp = Math.ceil(def.hp(dm) * 1.25);
+  const tier = guardianTier(biomeId);
+  const radius = def.radius(dm) * (1.15 + tier * 0.05);
+  const hp = Math.ceil(def.hp(dm) * 1.25 * (1 + tier * 0.4));
   const gd = {
     x: pos.x, y: pos.y, radius,
     hp, maxHp: hp,
     speed: def.speed(dm) * 0.92,
-    damage: def.damage(dm),
+    damage: def.damage(dm) * (1 + tier * 0.12),
     xp: typeof def.xp === 'function' ? def.xp(dm) : def.xp,
     color: '#FFC857',
     type: 'boss',
     kind: 'guardian',
-    name: 'WEDGE GUARDIAN',
+    name: tier > 0 ? 'ASCENDED GUARDIAN ' + ['', 'I', 'II', 'III', 'IV'][tier] : 'WEDGE GUARDIAN',
+    tier,
     def,
     deep: '#08090D',
     body: '#1B1D27', core: '#414354', glint: '#FFC857',
@@ -1212,8 +1228,17 @@ function completeHeart(biomeId) {
   const def = BIOME_DEFS[biomeId];
   if (!def.weapon) return;
   if (g.openedChests[biomeId]) return;
+  const tier = guardianTier(biomeId);
   g.openedChests[biomeId] = true;
+  g.heartsPurified = (g.heartsPurified || 0) + 1;
   if (typeof markHeartCleared === 'function') markHeartCleared(biomeId);
+  // Repeat kills pay Umbra Shards; the permanent weapon unlock stays a
+  // one-time bonus (handled by unlockChestWeapon inside openChest).
+  if (tier > 0) {
+    const bonus = 20 + tier * 10;
+    g.essenceCollected = (g.essenceCollected || 0) + bonus;
+    spawnFloatingText(chestPos(biomeId).x, chestPos(biomeId).y - 56, '+' + bonus + ' 💠', '#ffd24d');
+  }
   const pos = chestPos(biomeId);
   spawnParticles(pos.x, pos.y, '#b07cff', 40, 8);
   spawnParticles(pos.x, pos.y, '#ffd24d', 24, 6);
@@ -1234,7 +1259,7 @@ function updateHearts(dt) {
     const pos = chestPos(id);
     const d = Math.hypot(pos.x - p.x, pos.y - p.y);
 
-    if (!heartCleared(id)) {
+    if (!heartPurifiedThisRun(id)) {
       // Per-biome guardian countdown: every heart owns a separate 30s timer
       // that only runs while the player stays within 600px of the statue.
       // Walking further than that stops AND resets it, so nothing charges in
@@ -1245,15 +1270,17 @@ function updateHearts(dt) {
       } else if (d > HEART_COUNT_RANGE) {
         g.heartTimers[id] = HEART_WAKE_MS;
       }
-      if (g.heartTimers[id] > 0) continue;             // still sealed
-      if (g.guardian) continue;                        // one fight at a time
-      if (d < HEART_AWAKEN_RANGE) {
+      if (g.heartTimers[id] <= 0 && !g.guardian && d < HEART_AWAKEN_RANGE) {
         g.guardian = { biomeId: id, spawnT: g.time };
         spawnGuardian(id);
-        spawnFloatingText(pos.x, pos.y - 60, 'GUARDIAN AWAKENED', '#d9a7ff');
+        spawnFloatingText(pos.x, pos.y - 60,
+          guardianTier(id) > 0 ? 'ASCENDED GUARDIAN AWAKENED' : 'GUARDIAN AWAKENED', '#d9a7ff');
         spawnParticles(pos.x, pos.y - 20, '#b07cff', 30, 8);
       }
-      continue;
+      // A heart purified in an earlier run still works as a portal while its
+      // Guardian sleeps; only a never-purified heart stops here.
+      if (!heartCleared(id)) continue;
+      if (g.guardian && g.guardian.biomeId === id) continue;   // no warping out mid-fight
     }
 
     // Cleared portal: standing on it charges the warp menu.
@@ -1448,8 +1475,13 @@ function openChest(biomeId, weaponId) {
   const owned = p.weapons.find(w => w.id === weaponId);
   let grantedText = 'Equipped!';
   if (owned) {
-    owned.level += 1;
-    grantedText = `Level ${owned.level}`;
+    if (owned.level < weaponLevelCap(owned)) {
+      owned.level += 1;
+      grantedText = `Level ${owned.level}`;
+    } else {
+      g.essenceCollected = (g.essenceCollected || 0) + 15;
+      grantedText = 'Max level · +15 Umbra Shards';
+    }
   } else if (p.weapons.length < 8) {
     p.weapons.push({ id: weaponId, level: 1, lastFired: 0 });
   } else {
@@ -1482,13 +1514,17 @@ function update(dt) {
   const lvlTerm = Math.min(Math.max(0, lvl - 1), 30) * 0.12;
   // Increasing time pressure keeps strong builds from outscaling the horde.
   const minutes = g.time / 60000;
-  const timeTerm = 1 + minutes * (0.95 + minutes / 9);
+  // v2: gentler quadratic term so a solid build can reach the 20:00 run goal
+  // (was 0.95 + minutes / 9: ~83 at 20:00 on its own, now ~52).
+  const timeTerm = 1 + minutes * (0.9 + minutes / 12);
   g.difficultyMult = (g.dev.difficultyOverride > 0)
     ? g.dev.difficultyOverride
     : (timeTerm + lvlTerm) * (typeof difficultyScale === 'function' ? difficultyScale() : 1);
 
+  clampPlayerStats(g.player);   // cheap; covers every source of stat gains
   updatePlayer(dt, dtSec);
   updateHearts(dt);
+  updateRunGoal(dt);
   updateStorm(dt, dtSec);
   updateGusts(dt, dtSec);
   updateSpawning(dt);
@@ -1530,7 +1566,7 @@ function update(dt) {
     let removed = 0;
     for (let i = 0; i < g.enemies.length && removed < budget; ) {
       const e = g.enemies[i];
-      if (e.dead) { i++; continue; }
+      if (e.dead || e.isFinalBoss || e.isGuardian) { i++; continue; }
       const dx = e.x - g.player.x, dy = e.y - g.player.y;
       if (dx * dx + dy * dy > far2) {
         g.enemies[i] = g.enemies[g.enemies.length - 1];
@@ -1541,7 +1577,10 @@ function update(dt) {
     if (removed < over && g.enemies.length > g.dev.enemyCap) {
       // No far victims left (all within 2100px): clip the tail, it saturates
       // the ring anyway.
+      // Keep the Sovereign and Guardians even when clipping the tail.
+      const keep = g.enemies.slice(g.dev.enemyCap).filter(e => e.isFinalBoss || e.isGuardian);
       g.enemies.splice(g.dev.enemyCap);
+      for (const e of keep) g.enemies.push(e);
     }
   }
   if (g.projectiles.length > 300) g.projectiles.splice(0, g.projectiles.length - 300);

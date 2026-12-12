@@ -130,7 +130,7 @@
   <h1>Shadow Survivors <span class="sep">·</span> <em>Enemy Editor</em></h1>
   <span class="badge">module: enemies</span>
   <span class="grow"></span>
-  <span class="hint" style="margin:0">procedural editor → export code for <code>01-defs.js</code> / <code>13-render.js</code></span>
+  <span class="hint" style="margin:0">procedural editor → export code for <code>01-defs.js</code> / <code>render/13c-render-enemies.js</code></span>
 </header>
 
 <main>
@@ -341,7 +341,7 @@
       <h2>Export code</h2>
       <div class="tabs">
         <button data-tab="def" class="on">01-defs.js</button>
-        <button data-tab="func">13-render.js</button>
+        <button data-tab="func">13c-render-enemies.js</button>
         <button data-tab="how">Integration guide</button>
       </div>
       <div class="set" style="margin-bottom:8px">
@@ -354,7 +354,7 @@
         <textarea id="codeDef" class="code" readonly spellcheck="false"></textarea>
       </div>
       <div data-pane="func" style="display:none">
-        <p class="hint">Complete <code>drawEnemy</code> function and shape defaults. Add them at the top level of <code>js/13-render.js</code>.</p>
+        <p class="hint">Complete <code>drawEnemy</code> function and shape defaults. Add them at the top level of <code>js/render/13c-render-enemies.js</code>.</p>
         <textarea id="codeFunc" class="code big" readonly spellcheck="false"></textarea>
       </div>
       <div data-pane="how" style="display:none">
@@ -369,7 +369,7 @@
 "use strict";
 /* ==========================================================================
    SHADOW SURVIVORS — ENEMY EDITOR
-   Replica il rendering procedural dei nemici di js/13-render.js in un editor
+   Replica il rendering procedural dei nemici di js/render/13c-render-enemies.js in un editor
    stand-alone. Carica le palette reali da js/01-defs.js e permette di
    modificarle + modificare le proporzioni della forma, esportando il codice.
    ========================================================================== */
@@ -416,7 +416,7 @@ const ENEMY_ROSTER = [
     body:'#c030ff', core:'#7a149f', glint:'#e78aff', aura:[140,0,200],  aa:0.25, as:2.2 }
 ];
 
-/* Le liste di "kind" che definiscono la forma in js/13-render.js */
+/* Le liste di "kind" che definiscono la forma in js/render/13c-render-enemies.js */
 const FORM_KINDS = {
   fast:   ['runner','dunerunner','swarmling','pinewraith','riverwisp','frostling'],
   tank:   ['brute','canyongolem','shielded','leecher','boghaunt'],
@@ -487,7 +487,7 @@ const SHAPE_SLIDERS = {
 };
 
 /* ==========================================================================
-   drawEnemy — identica alla logica di js/13-render.js ma parametrizzata.
+   drawEnemy — identica alla logica di js/render/13c-render-enemies.js ma parametrizzata.
    Viene esportata via toString(): restare autocontenuta (nessuna variabile
    esterna, niente template literal).
    ========================================================================== */
@@ -1172,7 +1172,7 @@ function funcSnippet() {
   var header =
 "/* --------------------------------------------------------------------------\n" +
 "  SHADOW SURVIVORS — drawEnemy: render procedurale dei nemici (esportato dal\n" +
-"  tuo Enemy Editor). Incolla questo blocco a livello top-level in js/13-render.js\n" +
+"  tuo Enemy Editor). Incolla questo blocco a livello top-level in js/render/13c-render-enemies.js\n" +
 "  (prima della funzione render()). Vedi la tab 'Integration guide' per attivarlo.\n" +
 "--------------------------------------------------------------------------- */\n\n";
   header += "var ENEMY_SHAPE_DEFAULTS = {\n";

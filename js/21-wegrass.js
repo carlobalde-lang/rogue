@@ -189,7 +189,7 @@ function wgInit() {
       return ty.wind || [1, 0, 1];
     });
     // Trample texture: the persistent walk mask lives in a master canvas that
-    // is rebuilt from trampleTiles (13-render.js) and uploaded here. One texel
+    // is rebuilt from trampleTiles (js/render/13d-render-grass.js) and uploaded here. One texel
     // equals TRAMPLE_CELL world px, so the shader samples it per blade root.
     const trampleTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, trampleTex);

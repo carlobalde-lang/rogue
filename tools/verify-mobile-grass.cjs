@@ -1,13 +1,10 @@
 const assert = require('assert');
 const path = require('path');
-const { chromium } = (() => {
-  try { return require('playwright'); }
-  catch { return require(path.join(require('os').homedir(), '.cache', 'codex-runtimes', 'codex-primary-runtime', 'dependencies', 'node', 'node_modules', 'playwright')); }
-})();
+const { chromium, launchOptions } = require('./playwright.cjs');
 const root = path.resolve(__dirname, '..');
 require('fs').mkdirSync(path.join(root, 'artifacts'), { recursive: true });
 (async () => {
-  const browser = await chromium.launch({channel: 'msedge', headless: true});
+  const browser = await chromium.launch(launchOptions());
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 2});
     const errors = []; page.on('pageerror', e => errors.push(e.message));

@@ -86,7 +86,9 @@ function createGameState() {
       enemyDmgMult: 1,
       xpMult: 1,
       godMode: false,
-      enemyCap: 800,
+      // Phones: the simulation itself is the bottleneck (PERFORMANCE.md), so
+      // fewer live enemies; desktop keeps the original 800.
+      enemyCap: (typeof IS_MOBILE !== 'undefined' && IS_MOBILE) ? 400 : 800,
       difficultyOverride: 0,   // 0 = auto (computed), >0 = forced value
       waveIntervalMult: 1,
       eliteIntervalMult: 1,

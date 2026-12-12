@@ -165,6 +165,26 @@ document.addEventListener('keyup', e => {
   }
 });
 
+// Focus loss: the browser never sends keyup for keys held while the window
+// loses focus, so movement would stay stuck on return. Clear all input, and
+// auto-open the pause menu if a run is live (not during level-up / warp menus,
+// which already hold the game paused).
+function releaseAllInput() {
+  if (!game) return;
+  game.input.up = game.input.down = game.input.left = game.input.right = false;
+  if (game.joystick) { game.joystick.active = false; game.joystick.dx = 0; game.joystick.dy = 0; }
+  if (typeof heldTouches !== 'undefined' && heldTouches) heldTouches.clear();
+}
+function autoPauseOnFocusLoss() {
+  releaseAllInput();
+  if (game && game.running && !game.gameOver && !game.paused &&
+      !game.levelUpPending && !game.warpOpen) togglePause();
+}
+window.addEventListener('blur', autoPauseOnFocusLoss);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) autoPauseOnFocusLoss();
+});
+
 // Prevent scrolling with arrow keys
 window.addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
@@ -249,6 +269,8 @@ function startGame() {
   // AUTO power-ups are a per-run preference: always off at the start.
   if (typeof resetAutoLevelUp === 'function') resetAutoLevelUp();
   applyMetaToRun(game.player);   // permanent upgrades + chosen character
+  game.player.baseSpeed = game.player.speed;   // reference for the speed cap
+  clampPlayerStats(game.player);
   game.bossTimer = 180000;
   game.eliteTimer = 20000;
   game.waveTimer = 1000;

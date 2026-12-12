@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),assert=require('assert');
-const {chromium}=(()=>{try{return require('playwright');}catch{return require(path.join(require('os').homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));}})();
+const { chromium, launchOptions } = require('./playwright.cjs');
 const root=path.resolve(__dirname,'..');
 // Expose the actual private score functions only in this isolated test page.
 const probe=`
@@ -31,7 +31,7 @@ window.__scoreTest = {
 };
 `;
 (async()=>{
-  const browser=await chromium.launch({channel:'msedge',headless:true});
+  const browser=await chromium.launch(launchOptions());
   try{
     const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto('file:///'+root.replace(/\\/g,'/')+'/index.html');

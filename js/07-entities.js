@@ -112,6 +112,10 @@ function spawnEnemy(type, bias) {
   base.faceA = angleTo(base, p);
   base.fireT = rand(0, 1200);
 
+  // Opening ramp: fewer enemies early, but each regular enemy is worth more XP
+  // so the level-up pace (and the second weapon) arrives as fast as before.
+  if (def.category === 'normal') base.xp *= Math.min(2.5, 1 / openingRamp());
+
   // Dev multipliers
   const dev = game.dev;
   base.hp *= (dev.enemyHpMult || 1);
@@ -184,16 +188,26 @@ function pickWaveType() {
   return 'normal';
 }
 
+// 0.30 at the start of a run, rising linearly to 1.0 at OPENING_RAMP_MS.
+const OPENING_RAMP_MS = 180000;
+function openingRamp() {
+  const t = game ? game.time : OPENING_RAMP_MS;
+  return Math.min(1, 0.30 + 0.70 * (t / OPENING_RAMP_MS));
+}
+
 function spawnWave() {
   const g = game;
   const dm = g.difficultyMult;
   // Swarm waves: a burst of Swarmlings for AoE pressure
-  if (dm >= 3 && Math.random() < 0.15) {
+  if (dm >= 3 && g.time > 60000 && Math.random() < 0.15) {
     spawnSwarmlings();
     return;
   }
   // The working queue now delivers the entire wave, so use bounded growth.
-  const count = Math.min(64, Math.floor(7 + dm * 1.4 + Math.sqrt(Math.max(0, dm)) * 2));
+  const baseCount = Math.min(64, Math.floor(7 + dm * 1.4 + Math.sqrt(Math.max(0, dm)) * 2));
+  // Opening ramp: waves start at ~30% size and reach full size at 3:00, so a
+  // single starting weapon can keep up until the second weapon arrives.
+  const count = Math.max(3, Math.round(baseCount * openingRamp()));
   // Each wave sweeps in from a random broad front, so pressure never locks
   // onto the north/south/east/west approach lines.
   const bias = { a: rand(0, PI2), spread: rand(1.1, 2.2) };

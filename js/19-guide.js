@@ -74,6 +74,9 @@
       'Carry a paired <b>weapon + passive</b> to unlock a <b>Recipe</b>: a one-time synergy bonus.',
       '<b>Elites, Wardens and Bosses</b> drop <b>💠 Umbra Shards</b> — the HUB currency.',
       'Each <b>biome</b> hides a sealed heart. Slay its Guardian to open the treasure chest (a unique weapon) and unlock the <b>Warp</b> network.',
+      'Guardians return every run as stronger <b>Ascended Guardians</b> that pay extra 💠 Umbra Shards.',
+      '<b>Run goal:</b> purify 3 hearts or survive 15:00 to summon the <b>Shadow Sovereign</b>. Defeat it to win the run and earn a victory bonus.',
+      'Weapons max out at <b>level 8</b>; completing a weapon\'s <b>Recipe</b> lets it grow to <b>level 12</b>. Each passive can be taken up to 5 times.',
       'Extreme biomes brew <b>storms</b> (FREEZE / SANDSTORM) that turn up the pressure.',
       'Dying banks what you earned into the HUB. <b>Every run builds a stronger survivor.</b>',
     ];

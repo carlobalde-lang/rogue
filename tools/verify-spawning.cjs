@@ -1,7 +1,7 @@
 const assert = require('assert/strict'), path = require('path');
-const { chromium } = require(path.join(require('os').homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const { chromium, launchOptions } = require('./playwright.cjs');
 (async () => {
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch(launchOptions());
   try {
     const page = await browser.newPage();
     await page.goto('file:///' + path.resolve(__dirname, '../index.html').replace(/\\/g, '/'));

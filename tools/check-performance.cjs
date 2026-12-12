@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const { chromium } = (() => { try { return require('playwright'); } catch { return require(path.join(require('os').homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')); } })();
+const { chromium, launchOptions } = require('./playwright.cjs');
 const root = path.resolve(__dirname, '..');
 (async () => {
-  const browser = await chromium.launch({channel:'msedge',headless:true});
+  const browser = await chromium.launch(launchOptions());
   const results = [];
   try {
     for (const mobile of [false,true]) {

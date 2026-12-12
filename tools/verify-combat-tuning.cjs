@@ -1,8 +1,8 @@
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
-const { chromium } = require(path.join(require('os').homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const { chromium, launchOptions } = require('./playwright.cjs');
 const root = path.resolve(__dirname, '..'), baselinePath = path.join(root, 'tools/fixtures/combat-tuning-before.json');
 (async () => {
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch(launchOptions());
   try {
     const page = await browser.newPage(); const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -21,7 +21,8 @@ const root = path.resolve(__dirname, '..'), baselinePath = path.join(root, 'tool
       const parentHP = ENEMY_DEFS.splitter.hp(10); const start = game.enemies.length;
       spawnSplitlings(p.x + 100, p.y + 100, parentHP, 3);
       const splitlings = game.enemies.slice(start).map(e => e.maxHp);
-      return { weapons, enemies, normalHP: normal.maxHp, guardianHP: guardian.maxHp, splitlings, parentHP };
+      const baseRates = Object.fromEntries(Object.entries(WEAPON_DEFS).map(([id, d]) => [id, d.baseRate]));
+      return { baseRates, weapons, enemies, normalHP: normal.maxHp, guardianHP: guardian.maxHp, splitlings, parentHP };
     });
     assert.deepEqual(errors, []);
     if (process.argv.includes('--capture')) {
@@ -32,7 +33,11 @@ const root = path.resolve(__dirname, '..'), baselinePath = path.join(root, 'tool
       for (let i = 0; i < result.weapons.length; i++) {
         const now = result.weapons[i], old = before.weapons[i];
         assert.ok(Math.abs(now.dmg - old.dmg * 0.8) < 1e-8, now.id);
-        for (const key of ['rate', 'count', 'speed', 'area']) assert.equal(now[key], old[key], now.id + ':' + key);
+        for (const key of ['count', 'speed', 'area']) assert.equal(now[key], old[key], now.id + ':' + key);
+        // v2 cooldown floor: 30% of the base interval, never under 90 ms.
+        const base = result.baseRates[now.id];
+        const floored = old.rate > 0 && base > 0 ? Math.max(old.rate, base * 0.30, 90) : old.rate;
+        assert.equal(now.rate, floored, now.id + ':rate');
       }
       for (let i = 0; i < result.enemies.length; i++) assert.ok(Math.abs(result.enemies[i].hp - before.enemies[i].hp * 1.3) < 1e-8, result.enemies[i].id);
       assert.ok(Math.abs(result.normalHP - before.normalHP * 1.3) < 1e-8);
