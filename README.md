@@ -18,7 +18,7 @@ Copia ottimizzata del gioco originale (`Roguelike`), che resta invariato.
 
 ## Partite più varie (dicembre 2026)
 
-- **Eventi a metà partita:** il primo arriva a 3:00 (finita la rampa iniziale), poi uno ogni 1:45–2:15 dalla fine del precedente. Un banner sotto l'HUD ne mostra nome, obiettivo e tempo o vita rimasta. Nessun evento parte mentre è sveglio un Guardiano o lo Shadow Sovereign. Codice in `js/30-run-events.js`.
+- **Eventi a metà partita:** il primo arriva a 3:00 (finita la rampa iniziale), poi uno ogni 1:45–2:15 dalla fine del precedente. Un banner sotto l'HUD ne mostra nome, obiettivo e tempo o vita rimasta. Nessun evento parte mentre è sveglio un Guardiano o lo Shadow Sovereign. Codice in `js/31-run-events.js`.
   - **Encircled:** un anello di ombre si chiude attorno a te (fino a 40). Se lo spezzi entro 30 s: +10% vita, 8 frammenti e una calamita.
   - **Blood Moon:** 30 s con ondate il 60% più frequenti; i nemici nuovi sono più veloci (+20%) e colpiscono più forte (+25%), ma danno il 50% di esperienza in più.
   - **Stampede:** un branco di corridori (dune runner nel deserto) arriva da un solo lato.
@@ -46,6 +46,17 @@ Copia ottimizzata del gioco originale (`Roguelike`), che resta invariato.
 - **Menu:** le emoji di menu, hub, guida, pausa e fine partita diventano icone pixel come quelle delle armi; il titolo ha un'ombra viola.
 - **Atmosfera:** vignetta tinta col colore del bioma (stesso costo della vignetta normale) e grana leggera, solo alla qualità massima su desktop.
 - Codice nuovo in `js/29-graphics-fx.js`.
+
+## Mobile (dicembre 2026)
+
+- **Visuale più ampia:** sui telefoni il mondo viene rimpicciolito finché il lato corto mostra almeno 480 pixel di gioco (un telefono largo 390 px vede circa il 23% in più in ogni direzione). Costanti `MOBILE_MIN_VIEW` e `MOBILE_MIN_ZOOM` in `js/00-utils.js`; desktop invariato.
+- **Joystick:** compare dove appoggi il pollice e lo segue se lo trascini oltre il bordo, così cambiare direzione richiede una passata breve. Zona morta di 6 px, velocità piena all'80% del raggio, raggio proporzionato allo schermo. Un secondo dito non ruba più il joystick; se alzi il pollice e un altro dito è ancora appoggiato, il comando passa a quello. Dopo pausa e level-up il pollice ancora appoggiato riprende subito a muovere.
+- **Guida al primo tocco:** a inizio partita un joystick tratteggiato con la scritta "Drag anywhere to move" resta visibile fino al primo tocco (al massimo 12 secondi).
+- **Level-up senza scelte accidentali:** per 450 ms dopo la comparsa le carte ignorano i tocchi. In verticale le carte sono righe a tutta larghezza (icona a sinistra, testo a destra); in orizzontale tre carte compatte stanno in una sola schermata.
+- **Pausa:** in verticale la schermata scorre e RESUME resta sempre in basso; in orizzontale statistiche a sinistra, impostazioni e pulsanti a destra.
+- **Vibrazione:** breve vibrazione quando subisci danni (al massimo una ogni 220 ms) e al level-up; disattivabile in pausa ("Vibration"). Funziona su Android; iOS non la supporta e l'opzione resta nascosta.
+- Pulsante dev spostato in basso a destra, lontano dal pollice sinistro; niente pull-to-refresh né menu del tocco prolungato.
+- Codice in `js/30-mobile.js`, `css/mobile.css` e nella sezione joystick di `js/14-main.js`. Verifica: `node tools/verify-mobile-controls.cjs`.
 
 ## Revisione grafica e gameplay
 

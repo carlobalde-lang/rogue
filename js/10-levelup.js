@@ -140,11 +140,18 @@ function showLevelUp() {
       <div class="choice-desc">${c.desc}</div>
       ${c.levelText ? `<div class="choice-level">${c.levelText}</div>` : ''}
     `;
-    card.addEventListener('click', () => confirmChoice(i));
+    card.addEventListener('click', () => {
+      if (typeof levelUpTapAllowed === 'function' && !levelUpTapAllowed()) return;
+      confirmChoice(i);
+    });
     container.appendChild(card);
   }
+  game.levelUpShownAt = performance.now();
+  container.classList.add('arming');
+  setTimeout(() => container.classList.remove('arming'), typeof LEVELUP_TAP_GUARD_MS === 'number' ? LEVELUP_TAP_GUARD_MS : 0);
   document.getElementById('levelup-screen').style.display = 'flex';
   Sound.play('levelup');
+  if (typeof hapticPulse === 'function') hapticPulse(30, 0);
 }
 
 // AUTO balances early offense, recovery, defenses, and useful recipes.
@@ -231,6 +238,7 @@ function confirmChoice(index) {
     game.joystick.dx = 0;
     game.joystick.dy = 0;
     document.getElementById('levelup-screen').style.display = 'none';
+    if (typeof relinkJoystick === 'function') relinkJoystick();
   }
 }
 

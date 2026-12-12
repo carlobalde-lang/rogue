@@ -461,9 +461,9 @@ swarmling: {
     body: '#1B1D27', core: '#414354', glint: '#8B91A8',
     aura: [255, 200, 87], auraAlpha: 0.25, auraScale: 2.2
   },
-  // --- Mid-run event enemies (spawned only by js/30-run-events.js) ---
+  // --- Mid-run event enemies (spawned only by js/31-run-events.js) ---
   // Champions are 'warden'-category mini-bosses with their own behaviour
-  // (`ai`, see runEventAi* in 30-run-events.js) and a bigger reward.
+  // (`ai`, see runEventAi* in 31-run-events.js) and a bigger reward.
   juggernaut: {
     name: 'Gloom Juggernaut', category: 'warden', champion: true,
     radius: dm => 30,

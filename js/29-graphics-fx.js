@@ -15,6 +15,8 @@ function addHitStop(ms) {
   if (ms < 80 && now - _lastHitStopAt < 220) return;
   _lastHitStopAt = now;
   game.hitStop = Math.max(game.hitStop || 0, ms);
+  // Audio follows the freeze: impact now, muffled mix, shatter on release.
+  if (typeof Sound !== 'undefined' && Sound.hitStop) Sound.hitStop(ms);
 }
 
 // Effect shake (explosions, big kills), separate from the hurt shake so the

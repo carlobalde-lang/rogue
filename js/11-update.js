@@ -672,7 +672,7 @@ function updateEnemies(dt, dtSec) {
     }
 
     // Per-type behaviour hook (mid-run champions, treasure shade): may
-    // override this frame's steering. See js/30-run-events.js.
+    // override this frame's steering. See js/31-run-events.js.
     if (e.def && e.def.ai) {
       const steer = e.def.ai(e, dt, vx, vy);
       if (steer) { vx = steer.vx; vy = steer.vy; }

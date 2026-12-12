@@ -134,7 +134,10 @@ function damageEnemy(e, dmg, srcX, srcY, silentHit, src) {
   e.flashTimer = 100;
   if (window.runLog) runLog.onDamageDealt(dmg, src);
   if (!crowdNoNumbers) spawnDmgText(e.x, e.y - e.radius - 5, Math.floor(dmg), '#ff0');
-  if (!silentHit) Sound.play('hit');
+  // A lethal hit stays quiet: the kill sound (and hit-stop impact) covers it.
+  if (!silentHit && e.hp > 0) {
+    Sound.play(e.type === 'elite' || e.type === 'warden' || e.type === 'boss' ? 'hitHeavy' : 'hit');
+  }
 
   // Per-type behavior after taking damage (e.g. Leecher self-heal).
   const def = e.def;
@@ -167,7 +170,7 @@ function killEnemy(e) {
   // Per-type behavior on death (e.g. Splitter spawns two Shadowlings).
   const def = e.def;
   if (def && def.onDeath) def.onDeath(e);
-  // Mid-run event rewards (champions, gilded shade): js/30-run-events.js
+  // Mid-run event rewards (champions, gilded shade): js/31-run-events.js
   if (e.runEventReward) onRunEventKill(e);
 
   // Boss XP uses normal level-up processing, including HP growth.
@@ -305,6 +308,7 @@ function damagePlayer(dmg, src, srcKind) {
   const hit = clamp(0.25 + frac * 3.2, 0.25, 1);
   p.hurtFlash = Math.max(p.hurtFlash || 0, hit);
   p.hurtShake = Math.max(p.hurtShake || 0, hit);
+  if (typeof hapticPulse === 'function') hapticPulse(12 + hit * 28);
 
   // Thorns: reflect a portion of the damage to enemies in contact
   if (p.thorns > 0 && actualDmg > 0) {
