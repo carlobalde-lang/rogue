@@ -28,7 +28,11 @@ const RECIPES = [
   { id: 'mysticgaze',   weapon: 'holyCross',  passive: 'damage',    name: 'Mystic Gaze', desc: '+20% Damage',
     apply: p => { p.dmgMult *= 1.2; } },
   { id: 'scourge',      weapon: 'mirrorShard', passive: 'soulHarvest', name: 'Scourge', desc: 'Kills explode harder (+15% chance)',
-    apply: p => { p.soulHarvest = (p.soulHarvest || 0) + 0.15; } }
+    apply: p => { p.soulHarvest = (p.soulHarvest || 0) + 0.15; } },
+  { id: 'cataclysm',    weapon: 'starfall', passive: 'overload', name: 'Cataclysm', desc: '+10% Area, burning craters',
+    apply: p => { p.areaMult *= 1.1; } },
+  { id: 'phantomedge',  weapon: 'shadowKnives', passive: 'cdrKill', name: 'Phantom Edge', desc: '+3 pierce, rear volley',
+    apply: p => { p.dmgMult *= 1.05; } }
 ];
 
 function checkRecipes() {
@@ -62,7 +66,7 @@ function checkRecipes() {
 // skipped. The gate only looks at the CURRENT weapons — grabbing a compatible
 // weapon later in the run brings the passive back into the pool.
 const RATE_WEAPONS = Object.keys(WEAPON_DEFS).filter(id => (WEAPON_DEFS[id].baseRate || 0) > 0);
-const PROJECTILE_WEAPONS = new Set(['magicBolt', 'holyCross', 'boomerang', 'familiar', 'mirrorShard', 'turret']);
+const PROJECTILE_WEAPONS = new Set(['magicBolt', 'holyCross', 'boomerang', 'familiar', 'mirrorShard', 'turret', 'shadowKnives']);
 
 function passiveHasEffect(key, weapons) {
   const ids = weapons.map(w => w.id);
@@ -276,7 +280,7 @@ function generateChoices() {
   const owned = new Set(p.weapons.map(w => w.id));
   for (const [id, def] of Object.entries(WEAPON_DEFS)) {
     if (!owned.has(id) && p.weapons.length < 6 && !bannedW.has(id) &&
-        (!isChestWeapon(id) || metaWeaponUnlocked(id))) {
+        ((!isChestWeapon(id) && !HUB_UNLOCK_WEAPONS.has(id)) || metaWeaponUnlocked(id))) {
       const rk = rollRarityKey(p.luck);
       const rd = RARITY_DEFS[rk];
       const startLvl = Math.min(WEAPON_MAX_LEVEL, 1 + rd.bonus);

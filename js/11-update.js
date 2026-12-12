@@ -671,6 +671,13 @@ function updateEnemies(dt, dtSec) {
       }
     }
 
+    // Per-type behaviour hook (mid-run champions, treasure shade): may
+    // override this frame's steering. See js/31-run-events.js.
+    if (e.def && e.def.ai) {
+      const steer = e.def.ai(e, dt, vx, vy);
+      if (steer) { vx = steer.vx; vy = steer.vy; }
+    }
+
     // Shielded fronts: always turn its shield toward the player
     if (e.kind === 'shielded') e.faceA = angleTo(e, p);
 
@@ -838,7 +845,7 @@ function updateEnemies(dt, dtSec) {
 
     // Contact damage
     const contactR = e.radius + p.radius;
-    if (dist2(e, p) < contactR * contactR) {
+    if (!(e.def && e.def.harmless) && dist2(e, p) < contactR * contactR) {
       damagePlayer(e.damage, 'contact', e.kind);
     }
   }
@@ -1526,6 +1533,7 @@ function update(dt) {
   updatePlayer(dt, dtSec);
   updateHearts(dt);
   updateRunGoal(dt);
+  updateRunEvents(dt);
   updateStorm(dt, dtSec);
   updateGusts(dt, dtSec);
   updateSpawning(dt);
@@ -1542,6 +1550,7 @@ function update(dt) {
   updatePickups(dt, dtSec);
   updateEffects(dt, dtSec);
   updateEvolutionZones(dt);
+  updateMeteors(dt);
 
   // Cheap periodic systems: recipe discovery + minimap discoveries
   g.recipeTimer = (g.recipeTimer || 0) - dt;

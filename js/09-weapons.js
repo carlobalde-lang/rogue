@@ -133,6 +133,22 @@ function rawWeaponStats(weapon) {
         count: def.baseCount + Math.floor((lvl - 1) / 2),
         area: 0
       };
+    case 'starfall':
+      return {
+        dmg: (def.baseDmg + 2.5 * (lvl - 1)) * damageMult,
+        speed: 0,
+        rate: def.baseRate * g.cdMult * Math.pow(0.95, lvl - 1),
+        count: def.baseCount + Math.floor((lvl - 1) / 3),
+        area: effectiveArea(def.baseArea + 4 * (lvl - 1))
+      };
+    case 'shadowKnives':
+      return {
+        dmg: (def.baseDmg + 2 * (lvl - 1)) * damageMult,
+        speed: def.baseSpeed + lvl * 0.25,
+        rate: def.baseRate * g.cdMult * Math.pow(0.94, lvl - 1),
+        count: def.baseCount + Math.floor((lvl - 1) / 2),
+        area: 0
+      };
   }
 }
 
@@ -551,8 +567,119 @@ function fireWeapons() {
         p.attackPulse = 1;
         break;
       }
+      case 'starfall': {
+        // Meteors pick live targets on (or near) the screen, preferring
+        // distinct enemies; each lands after a telegraph ring.
+        const near = g.enemyGrid.query(p.x, p.y, 440).filter(e => !e.dead);
+        if (near.length === 0) break;
+        w.lastFired = now;
+        for (let i = 0; i < stats.count; i++) {
+          const t = near[Math.floor(Math.random() * near.length)];
+          // Lead the target a little so slow walkers still get caught.
+          const lead = 0.35;
+          queueMeteor(t.x + (t.vx || 0) * lead + rand(-12, 12), t.y + (t.vy || 0) * lead + rand(-12, 12),
+            stats.dmg, stats.area, 520 + i * 140);
+        }
+        p.attackPulse = 1;
+        break;
+      }
+      case 'shadowKnives': {
+        w.lastFired = now;
+        const ka = p.facingAngle || p.renderAngle || 0;
+        const spread = 0.17;
+        const pierce = (w.level >= 5 ? 2 : 1) + (evolved('phantomedge') ? 3 : 0);
+        const fan = (baseA) => {
+          for (let i = 0; i < stats.count; i++) {
+            const a = baseA + (i - (stats.count - 1) / 2) * spread;
+            const tip = staffTipPos(p, a);
+            createProjectile(tip.x, tip.y, Math.cos(a) * stats.speed, Math.sin(a) * stats.speed,
+              stats.dmg, 5, '#d6c8ff', 900, pierce, 0, 'dagger', true);
+          }
+        };
+        fan(ka);
+        // Phantom Edge: a mirrored volley covers your back.
+        if (evolved('phantomedge')) fan(ka + Math.PI);
+        Sound.play('shoot');
+        p.attackPulse = 1;
+        break;
+      }
     }
   }
+}
+
+// ============================================================
+// STARFALL METEORS
+// ============================================================
+// Pending impacts live in game.meteors: a warning ring grows for `delay` ms,
+// then the meteor lands and damages everything inside `radius`.
+function queueMeteor(x, y, dmg, radius, delay) {
+  const g = game;
+  if (!g.meteors) g.meteors = [];
+  if (g.meteors.length > 24) return;
+  const m = { x, y, dmg, radius, t: delay, total: delay };
+  g.meteors.push(m);
+  // Telegraph: drawn through the generic particle `draw` hook.
+  g.particles.push({ x, y, radius, life: delay, maxLife: delay, type: 'custom', draw: drawMeteorWarning });
+}
+
+function updateMeteors(dt) {
+  const g = game;
+  if (!g.meteors || g.meteors.length === 0) return;
+  for (let i = g.meteors.length - 1; i >= 0; i--) {
+    const m = g.meteors[i];
+    m.t -= dt;
+    if (m.t > 0) continue;
+    g.meteors.splice(i, 1);
+    if (window.runLog) runLog.setSource('starfall');
+    const hits = g.enemyGrid.query(m.x, m.y, m.radius + 30);
+    for (const e of hits) {
+      if (e.dead) continue;
+      const dx = e.x - m.x, dy = e.y - m.y, r = m.radius + e.radius;
+      if (dx * dx + dy * dy > r * r) continue;
+      damageEnemy(e, m.dmg, m.x, m.y, false, 'starfall');
+    }
+    // Cataclysm: the crater keeps burning for a few seconds.
+    if (evolved('cataclysm')) addEvolutionZone(m.x, m.y, m.radius * 0.7, m.dmg * 0.12, '#ff8a3d', 'starfall');
+    g.particles.push({ x: m.x, y: m.y, radius: m.radius, life: 320, maxLife: 320, type: 'shockwave', color: '#ffb86b' });
+    spawnParticles(m.x, m.y, '#ffb86b', 10, 6);
+    spawnParticles(m.x, m.y, '#fff1c9', 5, 4);
+    if (typeof addScreenShake === 'function') addScreenShake(0.18);
+    Sound.play('blast');
+  }
+}
+
+function drawMeteorWarning(ctx, pt, sx, sy, alpha) {
+  const prog = 1 - alpha;                 // 0 -> 1 while the meteor falls
+  ctx.globalAlpha = 0.25 + 0.45 * prog;
+  ctx.strokeStyle = '#ffb86b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(sx, sy, pt.radius, 0, PI2);
+  ctx.stroke();
+  ctx.globalAlpha = 0.18 * prog;
+  ctx.fillStyle = '#ff8a3d';
+  ctx.beginPath();
+  ctx.arc(sx, sy, pt.radius * prog, 0, PI2);
+  ctx.fill();
+  // The meteor itself, dropping in from the upper right.
+  const h = (1 - prog) * 260;
+  const mx = sx + h * 0.45, my = sy - h;
+  ctx.globalAlpha = Math.min(1, prog * 2);
+  ctx.strokeStyle = 'rgba(255,184,107,0.6)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(mx, my);
+  ctx.lineTo(mx + 26, my - 56);
+  ctx.stroke();
+  ctx.fillStyle = '#fff1c9';
+  ctx.beginPath();
+  ctx.arc(mx, my, 6, 0, PI2);
+  ctx.fill();
+  ctx.fillStyle = '#ff8a3d';
+  ctx.beginPath();
+  ctx.arc(mx, my, 3.5, 0, PI2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 // ============================================================

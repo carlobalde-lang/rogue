@@ -146,8 +146,25 @@ const WEAPON_DEFS = {
     desc: 'Glass shards that bounce between nearby enemies',
     baseDmg: 14, baseSpeed: 9, baseRate: 1300, baseCount: 1, baseArea: 0,
     upgradeDesc: l => '+2 dmg' + (l > 1 && l % 2 === 1 ? ', +1 shard' : '')
+  },
+  starfall: {
+    name: 'Starfall', icon: '☄️', color: '#ffb86b',
+    desc: 'Calls meteors down on enemies after a short warning',
+    baseDmg: 14, baseSpeed: 0, baseRate: 2400, baseCount: 1, baseArea: 52,
+    upgradeDesc: l => '+2.5 dmg, +4 area' + (l > 1 && (l - 1) % 3 === 0 ? ', +1 meteor' : '')
+  },
+  shadowKnives: {
+    name: 'Shadow Knives', icon: '🔪', color: '#d6c8ff',
+    desc: 'Throws a fan of piercing knives where you face',
+    baseDmg: 10, baseSpeed: 11, baseRate: 950, baseCount: 2, baseArea: 0,
+    upgradeDesc: l => '+2 dmg' + (l > 1 && l % 2 === 1 ? ', +1 knife' : '') + (l === 5 ? ', +1 pierce' : '')
   }
 };
+
+// Weapons that only join the level-up pool once bought in the hub (or
+// unlocked with the character that carries them), like the biome chest
+// weapons. Keeps a fresh save's balance unchanged.
+const HUB_UNLOCK_WEAPONS = new Set(['starfall', 'shadowKnives']);
 
 // --- Passive definitions — add new passives here ---
 const PASSIVE_DEFS = {
@@ -443,6 +460,62 @@ swarmling: {
     deep: '#08090D',
     body: '#1B1D27', core: '#414354', glint: '#8B91A8',
     aura: [255, 200, 87], auraAlpha: 0.25, auraScale: 2.2
+  },
+  // --- Mid-run event enemies (spawned only by js/31-run-events.js) ---
+  // Champions are 'warden'-category mini-bosses with their own behaviour
+  // (`ai`, see runEventAi* in 31-run-events.js) and a bigger reward.
+  juggernaut: {
+    name: 'Gloom Juggernaut', category: 'warden', champion: true,
+    radius: dm => 30,
+    hp: dm => (90 + 19.5 * Math.pow(dm, 1.5)) * ENEMY_HP_SCALE * 2.2,
+    speed: dm => 48 + dm * 2,
+    damage: dm => 12 + Math.floor(dm * 3),
+    xp: 60,
+    color: '#ff9a3d',
+    deep: '#120906',
+    body: '#2b1a10', core: '#6b3a1a', glint: '#ff9a3d',
+    aura: [255, 154, 61], auraAlpha: 0.26, auraScale: 2.6,
+    ai: (e, dt, vx, vy) => runEventAiCharge(e, dt, vx, vy)
+  },
+  hexmother: {
+    name: 'Hex Matriarch', category: 'warden', champion: true,
+    radius: dm => 26,
+    hp: dm => (90 + 19.5 * Math.pow(dm, 1.5)) * ENEMY_HP_SCALE * 1.8,
+    speed: dm => 40 + dm * 1.5,
+    damage: dm => 8 + Math.floor(dm * 2),
+    xp: 60,
+    color: '#d36bff',
+    deep: '#0b0614',
+    body: '#26103f', core: '#5b1f91', glint: '#e07bff',
+    aura: [224, 123, 255], auraAlpha: 0.26, auraScale: 2.6,
+    ai: (e, dt, vx, vy) => runEventAiHex(e, dt, vx, vy)
+  },
+  twinwraith: {
+    name: 'Twin Wraith', category: 'warden', champion: true,
+    radius: dm => 22,
+    hp: dm => (90 + 19.5 * Math.pow(dm, 1.5)) * ENEMY_HP_SCALE * 1.0,
+    speed: dm => 62 + dm * 2.5,
+    damage: dm => 9 + Math.floor(dm * 2.2),
+    xp: 35,
+    color: '#7ff3ff',
+    deep: '#061216',
+    body: '#0f2d36', core: '#1b6b7c', glint: '#7ff3ff',
+    aura: [127, 243, 255], auraAlpha: 0.24, auraScale: 2.5,
+    ai: (e, dt, vx, vy) => runEventAiBlink(e, dt, vx, vy)
+  },
+  // Treasure shade: harmless, flees, escapes after a few seconds.
+  gilded: {
+    name: 'Gilded Shade', category: 'normal', harmless: true,
+    radius: dm => 9,
+    hp: dm => (40 + dm * 16) * ENEMY_HP_SCALE,
+    speed: dm => 118,
+    damage: dm => 0,
+    xp: 30,
+    color: '#ffd24d',
+    deep: '#140f04',
+    body: '#3a2c0a', core: '#8a6a14', glint: '#ffd24d',
+    aura: [255, 210, 77], auraAlpha: 0.3, auraScale: 2.6,
+    ai: (e, dt, vx, vy) => runEventAiFlee(e, dt, vx, vy)
   }
 };
 

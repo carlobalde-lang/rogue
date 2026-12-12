@@ -587,6 +587,27 @@ function render() {
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.3, 0, PI2);
       ctx.fill();
+    } else if (pr.shape === 'dagger') {
+      // Shadow Knives: a slim pale blade with a dark spine
+      ctx.rotate(pr.rot);
+      const r = pr.radius;
+      ctx.globalAlpha = alpha * 0.3;
+      ctx.fillStyle = '#8f7cff';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 2.6, r * 1.1, 0, 0, PI2);
+      ctx.fill();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pr.color;
+      ctx.beginPath();
+      ctx.moveTo(r * 2.6, 0);
+      ctx.lineTo(-r * 0.6, -r * 0.7);
+      ctx.lineTo(-r * 0.6, r * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#2a2040';
+      ctx.fillRect(-r * 1.8, -r * 0.35, r * 1.2, r * 0.7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, -r * 0.12, r * 1.8, r * 0.24);
     } else if (pr.shape === 'shard') {
       // Jagged glass shard that spins as it travels
       ctx.rotate(pr.rot);
@@ -824,7 +845,10 @@ function render() {
     if (pxx < -120 || pxx > w + 120 || pyy < -120 || pyy > h + 120) continue;
     const alpha = clamp(pt.life / pt.maxLife, 0, 1);
     ctx.globalAlpha = alpha;
-    if (pt.type === 'whip') {
+    if (pt.draw) {
+      // Self-drawing effects (meteor telegraphs, champion charge lines)
+      pt.draw(ctx, pt, pxx, pyy, alpha);
+    } else if (pt.type === 'whip') {
       // Whip Chain: a chain of metal links that cracks out from the caster
       // toward the tip, drooping a little on the way.
       const prog = 1 - clamp(pt.life / pt.maxLife, 0, 1);   // 0 â†’ 1 as it plays
@@ -991,6 +1015,7 @@ function render() {
   // --- Guardian boss bar (when a biome heart is being defended) ---
   drawGuardianBossBar();
   drawFinalBossBar();
+  drawRunEventBanner();
 
   // --- Touch joystick (screen space: unaffected by the mobile world zoom) ---
   drawTouchJoystick(g);

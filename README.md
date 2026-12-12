@@ -16,6 +16,24 @@ Copia ottimizzata del gioco originale (`Roguelike`), che resta invariato.
 - **Test:** `npm install`, poi `npm run setup` (scarica Chromium di Playwright) e `npm test`. Per usare Edge imposta la variabile d'ambiente `BROWSER_CHANNEL=msedge` prima di `npm test`. `npm run balance` ripete le simulazioni del bot.
 
 
+## Partite più varie (dicembre 2026)
+
+- **Eventi a metà partita:** il primo arriva a 3:00 (finita la rampa iniziale), poi uno ogni 1:45–2:15 dalla fine del precedente. Un banner sotto l'HUD ne mostra nome, obiettivo e tempo o vita rimasta. Nessun evento parte mentre è sveglio un Guardiano o lo Shadow Sovereign. Codice in `js/31-run-events.js`.
+  - **Encircled:** un anello di ombre si chiude attorno a te (fino a 40). Se lo spezzi entro 30 s: +10% vita, 8 frammenti e una calamita.
+  - **Blood Moon:** 30 s con ondate il 60% più frequenti; i nemici nuovi sono più veloci (+20%) e colpiscono più forte (+25%), ma danno il 50% di esperienza in più.
+  - **Stampede:** un branco di corridori (dune runner nel deserto) arriva da un solo lato.
+  - **Gilded Shade:** un'ombra dorata innocua che scappa; hai 14 s per prenderla (16 frammenti e un quarto di livello).
+- **Campioni (mini-boss):** il 2°, 5° e 8° evento sono un campione, con vita da boss e un comportamento proprio. Ucciderlo dà un quarto di livello, +10% vita, 10 frammenti e una calamita. Il colpo a contatto non supera il 18% della vita massima.
+  - **Gloom Juggernaut:** si ferma, mostra una scia arancione e carica in linea retta.
+  - **Hex Matriarch:** resta a distanza, spara anelli di 12 dardi e chiama sciami.
+  - **Twin Wraiths:** due spettri veloci che ogni 4–6 s compaiono accanto a te e restano fermi un attimo.
+- **Nuove armi**, comprabili nell'hub (140 frammenti) ed entrano tra le scelte di livello solo dopo lo sblocco, così una partita senza sblocchi resta bilanciata come prima:
+  - **Starfall:** meteore sui nemici vicini dopo un cerchio di avviso. Ricetta **Cataclysm** con Overload: crateri che bruciano e +10% area.
+  - **Shadow Knives:** ventaglio di coltelli perforanti nella direzione in cui guardi. Ricetta **Phantom Edge** con Rush: +3 perforazioni e una raffica anche alle spalle.
+- **Nuovi personaggi:** **Vesper** (180 frammenti, parte con Starfall, +12% fortuna, +25% raccolta) e **Selene** (200 frammenti, parte con Shadow Knives, +6% velocità, -8% ricarica).
+- **Bilanciamento** (bot `tools/balance-bot.js`, 10 minuti, Normal, 12 semi × bot "balanced" e "auto"): senza eventi 17 morti su 24, con gli eventi 16 su 24. Con le armi nuove sempre nel mazzo le morti scendevano a 7 su 24, da qui la scelta di farle sbloccare. Vesper 9 morti su 12 e Selene 8 su 12, come Aeloria (9 su 12) e Nyx (6 su 12).
+- **Test:** `tools/verify-run-events.cjs` (incluso in `npm test`).
+
 ## Migliorie grafiche (dicembre 2026)
 
 - **Nemici leggibili:** ogni ombra ha un contorno chiaro di 1 pixel nel colore del suo archetipo e occhi più luminosi. Il contorno è calcolato una volta sola nello sprite in cache (`js/26-living-shadows.js`).
