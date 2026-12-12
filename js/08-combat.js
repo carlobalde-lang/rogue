@@ -134,7 +134,10 @@ function damageEnemy(e, dmg, srcX, srcY, silentHit, src) {
   e.flashTimer = 100;
   if (window.runLog) runLog.onDamageDealt(dmg, src);
   if (!crowdNoNumbers) spawnDmgText(e.x, e.y - e.radius - 5, Math.floor(dmg), '#ff0');
-  if (!silentHit) Sound.play('hit');
+  // A lethal hit stays quiet: the kill sound (and hit-stop impact) covers it.
+  if (!silentHit && e.hp > 0) {
+    Sound.play(e.type === 'elite' || e.type === 'warden' || e.type === 'boss' ? 'hitHeavy' : 'hit');
+  }
 
   // Per-type behavior after taking damage (e.g. Leecher self-heal).
   const def = e.def;

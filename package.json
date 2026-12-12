@@ -6,7 +6,7 @@
   "scripts": {
     "setup": "playwright install chromium",
     "test": "node tools/verify-game.cjs && node tools/verify-run-goal.cjs",
-    "test:all": "npm test && node tools/verify-performance.cjs && node tools/verify-spawning.cjs && node tools/verify-balance.cjs",
+    "test:all": "npm test && node tools/verify-performance.cjs && node tools/verify-spawning.cjs && node tools/verify-balance.cjs && node tools/verify-audio.cjs",
     "balance": "node tools/simulate-balance.cjs",
     "perf": "node tools/check-performance.cjs"
   },
