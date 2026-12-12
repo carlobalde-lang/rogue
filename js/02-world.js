@@ -1362,7 +1362,7 @@ function floorStyle(px, py) {
   const def = BIOME_DEFS[bm] || BIOME_DEFS.core;
   // The signed hash folds into [0, 0.5); normalize only this weighted pick.
   const r = seed2(Math.floor(px / TILE), Math.floor(py / TILE)) * 2;
-  const j = Math.floor(r * def.floorVar * 0.55);
+  const j = Math.floor(r * def.floorVar * 0.35);
   // Quiet ground colours keep shadow silhouettes and hostile shots readable.
   return [Math.round(fr * 0.88) + j, Math.round(fg * 0.9) + (j >> 1), Math.round(fb * 0.94) + (j >> 1)];
 }
@@ -1429,20 +1429,19 @@ function drawHazardTile(c, px, py, type, r) {
       'rgba(250,255,255,0.30)');
   } else if (type === HAZARD_LAVA) {
     // Full-pool lava: the whole tile is molten so adjacent pool tiles read as
-    // one continuous pond instead of isolated red circles.
-    c.fillStyle = '#3a1206';                 // charred crust rim
+    // one continuous pond. No per-tile rim (it read as a brick wall): the
+    // crust is drawn only on the shore by drawHazardTileSoft. Swirls are
+    // soft ellipses kept inside the tile so seams stay invisible.
+    c.fillStyle = '#ad2c0b';
     c.fillRect(px, py, TILE, TILE);
-    c.fillStyle = '#c62a09';                 // molten body (shy of the rim)
-    c.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
-    c.fillStyle = '#e95f14';                 // burning swirl band
-    c.fillRect(px + 3 + (r * 6 | 0), py + 5 + (r * 4 | 0), TILE - 8 - (r * 8 | 0), 4);
-    c.fillStyle = '#ff9340';                 // hotter streak
-    c.fillRect(px + 5 + (r * 9 | 0), py + 16 + (r * 3 | 0), 11 + (r * 4 | 0), 3);
-    c.fillStyle = '#ffd27a';                 // molten highlight
-    c.fillRect(px + 10 + (r * 8 | 0), py + 21, 6, 2);
-    c.fillStyle = 'rgba(15,5,2,0.5)';        // floating crust flakes
-    c.fillRect(px + 6 + (r * 4 | 0), py + 10 + (r * 6 | 0), 3, 2);
-    c.fillRect(px + 21 - (r * 5 | 0), py + 24 - (r * 6 | 0), 4, 2);
+    const ell = (x, y, rx, ry, rot, col) => {
+      c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, PI2); c.fill();
+    };
+    ell(px + 11 + r * 10, py + 9 + r * 5, 7 + r * 3, 2.6, r * .7 - .35, '#cf4c17');
+    ell(px + 20 - r * 9, py + 21 + r * 3, 6 + r * 2, 2.2, .3 - r * .6, '#e7782f');
+    ell(px + 9 + r * 13, py + 17 - r * 4, 2.4, 1.2, r, '#ffc76e');
+    ell(px + 7 + r * 5, py + 25 - r * 6, 2.2, 1.4, r * 2, 'rgba(30,8,2,0.5)');
+    ell(px + 24 - r * 5, py + 7 + r * 6, 1.8, 1.2, r * 3, 'rgba(30,8,2,0.45)');
   } else if (type === HAZARD_SWAMP) {
     // Swamp mirror: murky green, same organic layout (no stripes).
     drawMirrorSurface(c, px, py, r,
@@ -1458,6 +1457,69 @@ function drawHazardTile(c, px, py, type, r) {
       'rgba(110,180,190,0.10)', 'rgba(185,225,230,0.24)',
       'rgba(225,245,245,0.28)');
   }
+}
+
+// Shorelines: water/ice/lava tiles get rounded outer corners and a shore band
+// only on the sides that face dry ground, so pools read as organic ponds
+// instead of stepped squares. The path is extended by a full tile on sides
+// that continue into the pool, which pushes those edges outside the clip.
+const HAZARD_SHORE = {
+  [HAZARD_WATER]: { band: 'rgba(96,170,182,0.30)', bw: 4, foam: 'rgba(222,244,244,0.55)', fw: 1.4, inset: 2 },
+  [HAZARD_SWAMP]: { band: 'rgba(82,104,44,0.40)', bw: 4, foam: 'rgba(170,196,104,0.32)', fw: 1.2, inset: 2 },
+  [HAZARD_ICE]:   { band: 'rgba(170,215,240,0.30)', bw: 3, foam: 'rgba(238,250,255,0.55)', fw: 1.2, inset: 1.5 },
+  [HAZARD_SNOW]:  { band: 'rgba(225,240,252,0.35)', bw: 3, foam: 'rgba(250,255,255,0.55)', fw: 1.2, inset: 1.5 },
+  [HAZARD_LAVA]:  { band: 'rgba(48,14,4,0.92)', bw: 3.5, foam: 'rgba(255,176,86,0.75)', fw: 1.2, inset: 4 }
+};
+const HAZARD_CORNER_R = 11;
+
+function hazardEdgePath(x0, y0, x1, y1, L, R, U, D, rad) {
+  const path = new Path2D();
+  if (typeof path.roundRect !== 'function') { path.rect(x0, y0, x1 - x0, y1 - y0); return path; }
+  path.roundRect(x0, y0, x1 - x0, y1 - y0,
+    [U && L ? rad : 0, U && R ? rad : 0, D && R ? rad : 0, D && L ? rad : 0]);
+  return path;
+}
+
+function drawHazardTileSoft(c, px, py, type, r, wx, wy) {
+  const same = (dx, dy) => ownHazardAt(wx + dx * TILE, wy + dy * TILE) === type;
+  const L = !same(-1, 0), R = !same(1, 0), U = !same(0, -1), D = !same(0, 1);
+  const shore = HAZARD_SHORE[type];
+  if (!(L || R || U || D) || !shore) { drawHazardTile(c, px, py, type, r); return; }
+  const x0 = px - (L ? 0 : TILE), y0 = py - (U ? 0 : TILE);
+  const x1 = px + TILE + (R ? 0 : TILE), y1 = py + TILE + (D ? 0 : TILE);
+  const edge = hazardEdgePath(x0, y0, x1, y1, L, R, U, D, HAZARD_CORNER_R);
+  c.save();
+  c.beginPath(); c.rect(px, py, TILE, TILE); c.clip();
+  c.clip(edge);
+  drawHazardTile(c, px, py, type, r);
+  c.strokeStyle = shore.band; c.lineWidth = shore.bw * 2; c.stroke(edge);
+  const k = shore.inset;
+  const foam = hazardEdgePath(x0 + (L ? k : 0), y0 + (U ? k : 0), x1 - (R ? k : 0), y1 - (D ? k : 0),
+    L, R, U, D, Math.max(2, HAZARD_CORNER_R - k));
+  c.strokeStyle = shore.foam; c.lineWidth = shore.fw; c.stroke(foam);
+  c.restore();
+}
+
+function drawThicketBase(c, px, py, wx, wy) {
+  const open = (dx, dy) => getTile(wx + dx * TILE, wy + dy * TILE) !== T_TALLGRASS;
+  const L = open(-1, 0), R = open(1, 0), U = open(0, -1), D = open(0, 1);
+  const x0 = px - (L ? 0 : TILE), y0 = py - (U ? 0 : TILE);
+  const x1 = px + TILE + (R ? 0 : TILE), y1 = py + TILE + (D ? 0 : TILE);
+  const edge = hazardEdgePath(x0 + (L ? 1 : 0), y0 + (U ? 1 : 0), x1 - (R ? 1 : 0), y1 - (D ? 1 : 0),
+    L, R, U, D, 12);
+  c.save();
+  c.beginPath(); c.rect(px, py, TILE, TILE); c.clip();
+  c.fillStyle = '#16260f'; c.fill(edge);
+  // Leafy texture: a few darker clumps so the block isn't a flat slab.
+  const r = seed2(Math.floor(wx / TILE) * 7 + 1, Math.floor(wy / TILE) * 5 + 3) * 2;
+  c.save(); c.clip(edge);
+  c.fillStyle = '#0d1909';
+  c.beginPath(); c.ellipse(px + 8 + r * 8, py + 10 + r * 5, 7, 5, 0, 0, PI2); c.fill();
+  c.beginPath(); c.ellipse(px + 22 - r * 6, py + 22 - r * 4, 6, 4, 0, 0, PI2); c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(8,14,5,0.85)'; c.lineWidth = 3; c.stroke(edge);
+  c.strokeStyle = 'rgba(176,214,104,0.55)'; c.lineWidth = 1.2; c.stroke(edge);
+  c.restore();
 }
 
 // --- Decorative props (non-colliding scenery, kept inside their tile) ---
@@ -1512,9 +1574,9 @@ function drawPropTile(c, type, px, py, r, hgt, skipLight, part) {
   if (type === 'icegrass') {            // frozen grass: short, sparse, icy blue
     grassMat(GRASS_DARK.icegrass, '#c2ddf5', 15, 10, 5);
   } else if (type === 'savgrass') {     // savanna: warm dry yellow-green
-    grassMat(GRASS_DARK.savgrass, '#a37a2c', 18, 12, 6);
+    grassMat(GRASS_DARK.savgrass, '#9d752a', 18, 12, 6);
   } else if (type === 'tallgrass') {    // prairie open-ground grass
-    grassMat(GRASS_DARK.tallgrass, '#74902c', 20, 14, 7);
+    grassMat(GRASS_DARK.tallgrass, '#6c8529', 20, 14, 7);
   } else if (type === 'thickgrass') {   // dense forest undergrowth
     grassMat(GRASS_DARK.thickgrass, '#4a8530', 24, 14, 6, 14, 11);
   } else if (type === 'swampgrass') {   // murky swamp reeds
@@ -1553,7 +1615,7 @@ function drawPropTile(c, type, px, py, r, hgt, skipLight, part) {
   } else if (type === 'drygrass') {     // desert: thin pale scruff
     grassMat(GRASS_DARK.drygrass, '#cfa65c', 12, 8, 4);
   } else if (type === 'prairiegrass') { // impassable thicket: twice as thick as any grass mat
-    grassMat(GRASS_DARK.prairiegrass, '#5f7f2e', 42, 18, 10, 36, 28, 3);
+    grassMat('#142a12', '#2a5224', 42, 18, 10, 36, 28, 3);
   } else if (type === 'tree') {                     // FOREST TREE - TOP DOWN
     c.fillStyle = 'rgba(0,0,0,0.22)';
     c.fillRect(bx - 12, by - 7, 24, 8);
@@ -2106,10 +2168,11 @@ function drawFloorTile(c, px, py, lx, ly, cx, cy) {
   const def = BIOME_DEFS[bm] || BIOME_DEFS.core;
   if (bm === BIOME_CORE) {
     // Sparse old paving, moss and inscriptions instead of noisy floor grain.
-    if (r > 0.45 && r < 0.72) {
-      c.fillStyle = 'rgba(101,118,139,0.07)';
+    // Fewer, fainter slabs: the old 27% coverage read as a checkerboard.
+    if (r > 0.52 && r < 0.62) {
+      c.fillStyle = 'rgba(101,118,139,0.045)';
       c.fillRect(px + 2, py + 2, 27, 27);
-      c.fillStyle = 'rgba(4,8,15,0.18)';
+      c.fillStyle = 'rgba(4,8,15,0.10)';
       c.fillRect(px + 2, py + 29, 28, 2);
       c.fillRect(px + 29, py + 2, 2, 27);
     }
@@ -2195,7 +2258,11 @@ function drawFloorTile(c, px, py, lx, ly, cx, cy) {
 
   // Hazard surface (pool-based maps decide south lava & north ice)
   const haz = ownHazardAt(wx, wy);
-  if (haz !== HAZARD_NONE) drawHazardTile(c, px, py, haz, r);
+  if (haz !== HAZARD_NONE) drawHazardTileSoft(c, px, py, haz, r, wx, wy);
+
+  // Prairie thickets are impassable: give them a dark hedge footprint with
+  // rounded corners and a lit rim so they never blend into the open mat.
+  if (getTile(wx, wy) === T_TALLGRASS) drawThicketBase(c, px, py, wx, wy);
 
   // Grass mat always bakes below the props (colour/density follow the biome
   // temperature). Only real objects (scree rocks) scatter as small ground

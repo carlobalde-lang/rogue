@@ -324,6 +324,7 @@ function updatePlayer(dt, dtSec) {
   p.invulnTimer = Math.max(0, p.invulnTimer - dt);
   p.hurtFlash = Math.max(0, p.hurtFlash - dt * 0.0035);   // ~285ms fade
   p.hurtShake = Math.max(0, p.hurtShake - dt * 0.002);
+  if (typeof updateFxShake === 'function') updateFxShake(dt);
   p.hp = Math.min(p.maxHp, p.hp + p.regen * dtSec);
   const vampCap = p.maxHp * VAMP_HEAL_RATE;
   p.vampHealBudget = Math.min(vampCap, (p.vampHealBudget ?? vampCap) + vampCap * dtSec);
@@ -1126,7 +1127,7 @@ function updateEffects(dt, dtSec) {
     const pt = g.particles[i];
     pt.life -= dt;
     if (pt.life <= 0) { g.particles.splice(i, 1); continue; }
-    if (pt.type === 'dot') {
+    if (pt.type === 'dot' || pt.type === 'shard') {
       pt.x += (pt.vx || 0) * dtSec;
       pt.y += (pt.vy || 0) * dtSec;
       pt.vx *= 0.95;

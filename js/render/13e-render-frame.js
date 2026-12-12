@@ -18,7 +18,7 @@ function render() {
   let cy = lerp(cam0y, g.camera.y, ia);
   // Damage-shock camera kick: a small decaying shake right after a hit so hits
   // register on screen even when damage numbers are hidden.
-  const shk = (g.player.hurtShake || 0) * 5;
+  const shk = (g.player.hurtShake || 0) * 5 + (g.fxShake || 0) * 4;
   if (shk > 0.01) {
     cx += Math.sin(g.time * 0.021) * shk;
     cy += Math.cos(g.time * 0.017) * shk;
@@ -502,7 +502,8 @@ function render() {
     ctx.globalAlpha = 1;
   }
 
-  // --- Projectiles ---
+  // --- Projectiles --- (pixel layer through the lightning pass)
+  const pixShots = (g.projectiles.length > 0 || g.lightningEffects.length > 0) && beginPixelLayer(w, h);
   for (const pr of g.projectiles) {
     const prx = (typeof pr.prevX === 'number') ? lerp(pr.prevX, pr.x, ia) : pr.x;
     const pry = (typeof pr.prevY === 'number') ? lerp(pr.prevY, pr.y, ia) : pr.y;
@@ -691,6 +692,7 @@ function render() {
     ctx.lineCap = 'butt';
     ctx.globalAlpha = 1;
   }
+  if (pixShots) endPixelLayer();
 
   function drawDepthPlayer() {
   // --- Player (top-down pixel mage) ---
@@ -815,7 +817,8 @@ function render() {
   drawDepthPlayer();
   drawHostileSignals(cx, cy, w, h);
 
-  // --- Particles ---
+  // --- Particles --- (pixel layer)
+  const pixParts = g.particles.length > 0 && beginPixelLayer(w, h);
   for (const pt of g.particles) {
     const pxx = pt.x - cx, pyy = pt.y - cy;
     if (pxx < -120 || pxx > w + 120 || pyy < -120 || pyy > h + 120) continue;
@@ -916,6 +919,8 @@ function render() {
       ctx.beginPath();
       ctx.arc(cx2, cy2, Math.max(2, currentRadius * 0.55), 0, PI2);
       ctx.stroke();
+    } else if (pt.type === 'shard') {
+      drawShardParticle(ctx, pt, pxx, pyy, alpha);
     } else {
       ctx.fillStyle = pt.color;
       ctx.beginPath();
@@ -924,6 +929,7 @@ function render() {
     }
   }
   ctx.globalAlpha = 1;
+  if (pixParts) endPixelLayer();
 
   // --- Floating texts ---
   ctx.font = 'bold 14px Arial';
@@ -940,7 +946,9 @@ function render() {
 
   // --- Darkness + vignette ---
   if (GFX.lightMode > 0) {
+    collectFxLights(cx, cy, w, h);
     drawLighting(cx, cy, w, h);
+    drawFxGlow();
   } else {
     // Cheap flat darkness instead of the dynamic lighting layer (also tweened
     // across biome boundaries via smoothBiomeDarkColor)
@@ -958,7 +966,9 @@ function render() {
     ctx.fillRect(0, 0, w, h);
   }
   // Cached full-screen vignette (rebuilt only on resize)
-  ctx.drawImage(vignetteSprite(w, h), 0, 0, w, h);
+  // Biome-tinted vignette at max quality (same cost as the plain one).
+  if (!drawBiomeVignette(w, h)) ctx.drawImage(vignetteSprite(w, h), 0, 0, w, h);
+  drawFilmGrain(w, h);
 
   // --- Damage-taken feedback: red edge vignette, bright when just hit ---
   // Drawn AFTER the world so it tints the whole screen but stays under the HUD.

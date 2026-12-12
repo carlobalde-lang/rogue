@@ -22,12 +22,12 @@
 // the low-sun light catching the leaned tips (light/shadow wave accent).
 const GRASS_WIND_TYPES = [
   { id: 'icegrass',     dark: '#6f93b8', light: '#c2ddf5', glint: '#eef9ff', base: 15, vari: 10, lean: 5,  wind: [0.9, 0.1, 0.85] },
-  { id: 'savgrass',     dark: '#7a5a20', light: '#a37a2c', glint: '#e6b84c', base: 18, vari: 12, lean: 6,  wind: [0.98, -0.2, 1.1] },
-  { id: 'tallgrass',    dark: '#4c5a1e', light: '#74902c', glint: '#b8e273', base: 20, vari: 14, lean: 7,  wind: [1, 0, 0.9] },
+  { id: 'savgrass',     dark: '#7a5a20', light: '#9d752a', glint: '#d2a542', base: 18, vari: 12, lean: 6,  wind: [0.98, -0.2, 1.1] },
+  { id: 'tallgrass',    dark: '#4c5a1e', light: '#6c8529', glint: '#a0c55a', base: 20, vari: 14, lean: 7,  wind: [1, 0, 0.9] },
   { id: 'thickgrass',   dark: '#2e5a22', light: '#4a8530', glint: '#86d66a', base: 24, vari: 14, lean: 6,  nL: 11, nD: 14, wind: [0.95, 0.1, 0.85] },
   { id: 'swampgrass',   dark: '#3a4020', light: '#50591f', glint: '#9fb54f', base: 26, vari: 14, lean: 7,  nL: 11, nD: 14, wind: [0.75, 0.25, 0.55] },
-  { id: 'canyongrass',  dark: '#7a5738', light: '#a57950', glint: '#d19a66', base: 10, vari: 6,  lean: 4,  wind: [1, 0, 1.4] },
-  { id: 'prairiegrass', dark: '#3a5420', light: '#5f7f2e', glint: '#a6d66b', base: 42, vari: 18, lean: 10, nL: 28, nD: 36, dw: 3, wind: [0.98, 0.2, 1.25] }
+  { id: 'canyongrass',  dark: '#7a5738', light: '#a1764e', glint: '#c69260', base: 10, vari: 6,  lean: 4,  wind: [1, 0, 1.4] },
+  { id: 'prairiegrass', dark: '#142a12', light: '#2a5224', glint: '#5c9445', base: 42, vari: 18, lean: 10, nL: 28, nD: 36, dw: 3, wind: [0.98, 0.2, 1.25] }
 ];
 const GRASS_WIND_IDX = {};
 for (let i = 0; i < GRASS_WIND_TYPES.length; i++) GRASS_WIND_IDX[GRASS_WIND_TYPES[i].id] = i;

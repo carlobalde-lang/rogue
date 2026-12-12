@@ -182,6 +182,9 @@ function killEnemy(e) {
     // Boss always drops a magnet
     maybeDropMagnet(e.x, e.y, 1);
     spawnParticles(e.x, e.y, '#f0f', 30, 8);
+    spawnShadowBurst(e);
+    addHitStop(110);
+    addScreenShake(1.3);
     // A slain WEDGE GUARDIAN purifies its biome heart: buying a portal & directly
     // granting the biome weapon (no RNG).
     if (e.isGuardian) {
@@ -230,7 +233,10 @@ function killEnemy(e) {
     }
   }
 
-  spawnParticles(e.x, e.y, e.color, 8, 4);
+  // Torn slivers of darkness instead of plain dots; heavy kills also freeze
+  // the action for a beat and kick the camera.
+  spawnShadowBurst(e);
+  if (e.type === 'elite' || e.type === 'warden') { addHitStop(45); addScreenShake(0.55); }
 
   // Soul Harvest: chance to explode on kill. The chain only spreads among
   // enemies within a radius of the ORIGINAL explosion, so it can't ride
@@ -271,6 +277,7 @@ function killEnemy(e) {
       });
     }
     spawnParticles(e.x, e.y, '#a0f', 10, 5);
+    addScreenShake(0.2);
   }
 }
 

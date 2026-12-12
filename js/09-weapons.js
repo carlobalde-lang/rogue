@@ -279,6 +279,7 @@ function fireWeapons() {
         if (evolved('inferno')) addEvolutionZone(p.x, p.y, stats.area * 0.65, stats.dmg * 0.2, '#f2a968', 'fireBlast');
         spawnParticles(p.x, p.y, '#f80', 20, 6);
         spawnParticles(p.x, p.y, '#ff0', 15, 8);
+        addScreenShake(0.35);
         if (GFX.shockwaves) {
         g.particles.push({
           x: p.x, y: p.y, radius: stats.area,
