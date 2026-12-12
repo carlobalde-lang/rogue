@@ -31,7 +31,8 @@ const root = path.resolve(__dirname, '..'), baselinePath = path.join(root, 'tool
     } else {
       const before = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
       for (let i = 0; i < result.weapons.length; i++) {
-        const now = result.weapons[i], old = before.weapons[i];
+        const now = result.weapons[i], old = before.weapons.find(w => w.id === now.id && w.level === now.level);
+        if (!old) continue;   // weapons added after the fixture was captured
         assert.ok(Math.abs(now.dmg - old.dmg * 0.8) < 1e-8, now.id);
         for (const key of ['count', 'speed', 'area']) assert.equal(now[key], old[key], now.id + ':' + key);
         // v2 cooldown floor: 30% of the base interval, never under 90 ms.
@@ -39,7 +40,7 @@ const root = path.resolve(__dirname, '..'), baselinePath = path.join(root, 'tool
         const floored = old.rate > 0 && base > 0 ? Math.max(old.rate, base * 0.30, 90) : old.rate;
         assert.equal(now.rate, floored, now.id + ':rate');
       }
-      for (let i = 0; i < result.enemies.length; i++) assert.ok(Math.abs(result.enemies[i].hp - before.enemies[i].hp * 1.3) < 1e-8, result.enemies[i].id);
+      for (const now of result.enemies) { const old = before.enemies.find(e => e.id === now.id && e.dm === now.dm); if (old) assert.ok(Math.abs(now.hp - old.hp * 1.3) < 1e-8, now.id); }
       assert.ok(Math.abs(result.normalHP - before.normalHP * 1.3) < 1e-8);
       assert.ok(Math.abs(result.guardianHP - Math.ceil((before.guardianHP / 1.25) * 1.3 * 1.25)) <= 1);
       for (const hp of result.splitlings) assert.equal(hp, Math.floor(result.parentHP / 2));

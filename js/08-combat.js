@@ -167,6 +167,8 @@ function killEnemy(e) {
   // Per-type behavior on death (e.g. Splitter spawns two Shadowlings).
   const def = e.def;
   if (def && def.onDeath) def.onDeath(e);
+  // Mid-run event rewards (champions, gilded shade): js/30-run-events.js
+  if (e.runEventReward) onRunEventKill(e);
 
   // Boss XP uses normal level-up processing, including HP growth.
   if (e.type === 'boss') {

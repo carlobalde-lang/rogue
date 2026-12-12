@@ -6,7 +6,7 @@
 const META_KEY = 'shadow.meta.v2';
 
 // --- Unlockable characters — new characters go here ---
-// mods: speed/dmg are multipliers, maxHp/armor are flat adds.
+// mods: speed/dmgMult/cdMult/pickupRange are multipliers, maxHp/armor/luck are flat adds.
 const META_CHARS = [
   {
     id: 'aeloria', name: 'Aeloria', icon: '🔮',
@@ -35,6 +35,20 @@ const META_CHARS = [
     startWeapon: 'chainSaw', cost: 160,
     mods: { maxHp: -15, speed: 1.15, dmgMult: 1.05 },
     palette: { d1: '#2a1a4a', d2: '#3d2057', m: '#7d31cc', l: '#a25aed' }
+  },
+  {
+    id: 'vesper', name: 'Vesper', icon: '🌠',
+    desc: 'Starcaller. Lucky, with a wide pickup range.',
+    startWeapon: 'starfall', cost: 180,
+    mods: { luck: 0.12, pickupRange: 1.25 },
+    palette: { d1: '#3a2410', d2: '#5c3a16', m: '#c8862a', l: '#f2b65a' }
+  },
+  {
+    id: 'selene', name: 'Selene', icon: '🌙',
+    desc: 'Moon Hunter. Quick hands: shorter cooldowns, slightly faster.',
+    startWeapon: 'shadowKnives', cost: 200,
+    mods: { speed: 1.06, cdMult: 0.92 },
+    palette: { d1: '#1c2433', d2: '#2b3850', m: '#8a9cc4', l: '#cdd8f0' }
   }
 ];
 
@@ -93,7 +107,9 @@ const META_START_WEAPONS = [
   { id: 'lightning', cost: 130 },
   { id: 'chainSaw', cost: 150 },
   { id: 'holyCross', cost: 90 },
-  { id: 'familiar', cost: 150 }
+  { id: 'familiar', cost: 150 },
+  { id: 'starfall', cost: 140 },
+  { id: 'shadowKnives', cost: 140 }
 ];
 
 // --- Difficulty presets — "normal" is the reference balance ---
@@ -348,6 +364,9 @@ function applyMetaToRun(p) {
   if (c.mods.dmgMult) p.dmgMult *= c.mods.dmgMult;
   if (c.mods.maxHp) p.maxHp += c.mods.maxHp;
   if (c.mods.armor) p.armor += c.mods.armor;
+  if (c.mods.cdMult) p.cdMult *= c.mods.cdMult;
+  if (c.mods.pickupRange) p.pickupRange *= c.mods.pickupRange;
+  if (c.mods.luck) p.luck = (p.luck || 0) + c.mods.luck;
   p.palette = c.palette;
 
   for (const def of META_UPGRADES) {
@@ -462,6 +481,7 @@ function renderHubWeapons() {
       <div class="hub-icon">${pixelIconHTML('w', w.id, 36)}</div>
       <div class="hub-name">${metaEsc(def.name)}</div>
       <div class="hub-desc">${metaEsc(def.desc)}</div>
+      ${!unlocked && HUB_UNLOCK_WEAPONS.has(w.id) ? '<div class="hub-meta">New: unlock to add it to level-up choices</div>' : ''}
       <div class="hub-actions-inline">
         ${unlocked
           ? `<button class="hub-btn ${equipped ? 'equipped' : 'owned'}" data-a="selectWpn" data-id="${w.id}">${equipped ? 'EQUIPPED' : 'EQUIP'}</button>`
