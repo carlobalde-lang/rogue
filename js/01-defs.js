@@ -78,8 +78,8 @@ const WEAPON_DEFS = {
   fireBlast: {
     name: 'Fire Blast', icon: '🔥', color: '#f80',
     desc: 'Periodic explosions around you',
-    baseDmg: 7, baseSpeed: 0, baseRate: 2200, baseCount: 1, baseArea: 75,
-    upgradeDesc: l => '+1 dmg, +15 area'
+    baseDmg: 14, baseSpeed: 0, baseRate: 1600, baseCount: 1, baseArea: 75,
+    upgradeDesc: l => '+0.6 dmg, +15 area'
   },
   holyCross: {
     name: 'Stellar', icon: '✨', color: '#aef3ff',
