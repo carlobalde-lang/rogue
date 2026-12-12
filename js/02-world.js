@@ -1539,7 +1539,7 @@ function drawPropTile(c, type, px, py, r, hgt, skipLight, part) {
   // Full-tile grass mat: roots scattered across the tile HEIGHT (never pinned
   // to the bottom edge) so the mat never forms periodic horizontal lines at
   // tile boundaries, and blades spill over the neighbours as a continuous mat.
-  const grassMat = (dark, light, base, vari, lean, nDark, nLight, sw) => {
+  const grassMat = (dark, light, base, vari, lean, nDark, nLight, sw, lw) => {
     const nD = nDark || 12;
     for (let bkt = 0; bkt < GRASS_TINT_LEVELS.length; bkt++) {
       c.strokeStyle = tintHex(dark, GRASS_TINT_LEVELS[bkt]);
@@ -1558,7 +1558,7 @@ function drawPropTile(c, type, px, py, r, hgt, skipLight, part) {
       const nL = nLight || 10;
       for (let bkt = 0; bkt < GRASS_TINT_LEVELS.length; bkt++) {
         c.strokeStyle = tintHex(light, GRASS_TINT_LEVELS[bkt]);
-        c.lineWidth = 1;
+        c.lineWidth = lw || 1;
         c.beginPath();
         for (let i = 0; i < nL; i++) {
           if ((rh(i + 211) * GRASS_TINT_LEVELS.length | 0) !== bkt) continue;
@@ -1614,8 +1614,8 @@ function drawPropTile(c, type, px, py, r, hgt, skipLight, part) {
     }
   } else if (type === 'drygrass') {     // desert: thin pale scruff
     grassMat(GRASS_DARK.drygrass, '#cfa65c', 12, 8, 4);
-  } else if (type === 'prairiegrass') { // impassable thicket: twice as thick as any grass mat
-    grassMat('#142a12', '#2a5224', 42, 18, 10, 36, 28, 3);
+  } else if (type === 'prairiegrass') { // impassable thicket: thick, broad blades
+    grassMat('#142a12', '#2a5224', 42, 18, 10, 36, 28, 5, 2.5);
   } else if (type === 'tree') {                     // FOREST TREE - TOP DOWN
     c.fillStyle = 'rgba(0,0,0,0.22)';
     c.fillRect(bx - 12, by - 7, 24, 8);
