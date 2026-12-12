@@ -42,9 +42,9 @@ function rawWeaponStats(weapon) {
       };
     case 'fireBlast':
       return {
-        dmg: (def.baseDmg + 1 * (lvl - 1)) * damageMult,
+        dmg: (def.baseDmg + 0.6 * (lvl - 1)) * damageMult,
         speed: 0,
-        rate: def.baseRate * g.cdMult * Math.pow(0.94, lvl - 1),
+        rate: def.baseRate * g.cdMult * Math.pow(0.95, lvl - 1),
         count: 1,
         area: effectiveArea(def.baseArea + 15 * (lvl - 1))
       };
@@ -285,13 +285,13 @@ function fireWeapons() {
         break;
       }
       case 'fireBlast': {
+        // Hold the blast until something is actually in reach (edge of the
+        // body counts), so a kiting player never wastes the cooldown on air.
+        const nearby = g.enemyGrid.query(p.x, p.y, stats.area + 40);
+        const inReach = nearby.filter(e => !e.dead && dist(p, e) <= stats.area + e.radius);
+        if (inReach.length === 0) break;
         w.lastFired = now;
-        const nearby = g.enemyGrid.query(p.x, p.y, stats.area);
-        for (const e of nearby) {
-          if (dist(p, e) <= stats.area) {
-            damageEnemy(e, stats.dmg);
-          }
-        }
+        for (const e of inReach) damageEnemy(e, stats.dmg);
         if (evolved('inferno')) addEvolutionZone(p.x, p.y, stats.area * 0.65, stats.dmg * 0.2, '#f2a968', 'fireBlast');
         spawnParticles(p.x, p.y, '#f80', 20, 6);
         spawnParticles(p.x, p.y, '#ff0', 15, 8);

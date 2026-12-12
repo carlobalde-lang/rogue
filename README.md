@@ -33,6 +33,7 @@ Copia ottimizzata del gioco originale (`Roguelike`), che resta invariato.
 - **Nuovi personaggi:** **Vesper** (180 frammenti, parte con Starfall, +12% fortuna, +25% raccolta) e **Selene** (200 frammenti, parte con Shadow Knives, +6% velocità, -8% ricarica).
 - **Bilanciamento** (bot `tools/balance-bot.js`, 10 minuti, Normal, 12 semi × bot "balanced" e "auto"): senza eventi 17 morti su 24, con gli eventi 16 su 24. Con le armi nuove sempre nel mazzo le morti scendevano a 7 su 24, da qui la scelta di farle sbloccare. Vesper 9 morti su 12 e Selene 8 su 12, come Aeloria (9 su 12) e Nyx (6 su 12).
 - **Test:** `tools/verify-run-events.cjs` (incluso in `npm test`).
+- **Rael e Fire Blast:** con Rael il bot moriva sempre entro 40–130 s senza quasi uccidere nulla: 6 danni ogni 2,2 s non bastavano per le ombre di 10,6 HP che lo raggiungevano. Ora Fire Blast parte da 14 danni ogni 1,6 s (+0,6 danni per livello invece di +1, ricarica -5% per livello invece di -6%), aspetta che un nemico sia a portata invece di esplodere a vuoto e conta anche il bordo del corpo. Bot: Rael 9 morti su 12 (prima 12 su 12), livello medio 33 come Aeloria. Al livello 12 Fire Blast fa circa il 40% di danni al secondo in più di prima.
 
 ## Migliorie grafiche (dicembre 2026)
 

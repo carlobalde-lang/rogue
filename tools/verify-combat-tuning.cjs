@@ -1,4 +1,6 @@
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
+// Fire Blast was retuned on purpose (Dec 2026: stronger first levels, see README).
+const RETUNED = new Set(['fireBlast']);
 const { chromium, launchOptions } = require('./playwright.cjs');
 const root = path.resolve(__dirname, '..'), baselinePath = path.join(root, 'tools/fixtures/combat-tuning-before.json');
 (async () => {
@@ -32,7 +34,7 @@ const root = path.resolve(__dirname, '..'), baselinePath = path.join(root, 'tool
       const before = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
       for (let i = 0; i < result.weapons.length; i++) {
         const now = result.weapons[i], old = before.weapons.find(w => w.id === now.id && w.level === now.level);
-        if (!old) continue;   // weapons added after the fixture was captured
+        if (!old || RETUNED.has(now.id)) continue;   // weapons added or retuned after the fixture was captured
         assert.ok(Math.abs(now.dmg - old.dmg * 0.8) < 1e-8, now.id);
         for (const key of ['count', 'speed', 'area']) assert.equal(now[key], old[key], now.id + ':' + key);
         // v2 cooldown floor: 30% of the base interval, never under 90 ms.
