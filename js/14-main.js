@@ -333,23 +333,70 @@ function initVolumeControls() {
 // ============================================================
 // TOUCH / MOBILE JOYSTICK
 // ============================================================
-const JOY_DEADZONE = 12;
+// Floating stick: it appears where the thumb lands and follows the thumb when
+// it drags past the rim, so reversing direction is always one short swipe.
+// Coordinates are CSS pixels (screen space), independent of the world zoom.
+const JOY_DEADZONE = 6;          // px of slack before the stick reacts
+const JOY_FULL_AT = 0.8;         // fraction of the radius that gives full speed
+
+function joystickRadius() {
+  return clamp(Math.min(window.innerWidth, window.innerHeight) * 0.14, 44, 70);
+}
+
+function joystickStart(id, x, y) {
+  const j = game.joystick;
+  j.active = true;
+  j.id = id;
+  j.baseX = x;
+  j.baseY = y;
+  j.dx = 0;
+  j.dy = 0;
+  j.maxRadius = joystickRadius();
+  game.touchUsed = true;
+}
+
+function joystickMove(x, y) {
+  const j = game.joystick;
+  let ddx = x - j.baseX, ddy = y - j.baseY;
+  let d = Math.hypot(ddx, ddy);
+  const max = j.maxRadius;
+  if (d > max) {
+    // Drag the base along behind the thumb.
+    const k = (d - max) / d;
+    j.baseX += ddx * k;
+    j.baseY += ddy * k;
+    ddx = x - j.baseX; ddy = y - j.baseY;
+    d = max;
+  }
+  if (d < JOY_DEADZONE) { j.dx = 0; j.dy = 0; return; }
+  // Analog ramp from the deadzone to full speed slightly before the rim.
+  const mag = Math.min(1, (d - JOY_DEADZONE) / (max * JOY_FULL_AT - JOY_DEADZONE));
+  j.dx = ddx / d * mag;
+  j.dy = ddy / d * mag;
+}
 
 // Tracks fingers currently on screen, so the joystick can be re-linked after a
 // pause (the browser keeps firing touchmove, but the joystick went inactive).
 const heldTouches = new Map();
 
+// After a pause or level-up closes: if a thumb is still resting on the canvas,
+// steer with it right away instead of making the player lift and re-press.
+function relinkJoystick() {
+  if (!game || heldTouches.size === 0) return;
+  const first = heldTouches.entries().next().value;
+  if (first) joystickStart(first[0], first[1].x, first[1].y);
+}
+
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
-  const touch = e.changedTouches[0];
-  heldTouches.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+  for (const touch of e.changedTouches) {
+    heldTouches.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+  }
   if (!game || !game.running || game.paused || game.gameOver) return;
-  game.joystick.active = true;
-  game.joystick.id = touch.identifier;
-  game.joystick.baseX = touch.clientX;
-  game.joystick.baseY = touch.clientY;
-  game.joystick.dx = 0;
-  game.joystick.dy = 0;
+  // A second finger must not steal the stick from the thumb already steering.
+  if (game.joystick.active && heldTouches.has(game.joystick.id)) return;
+  const touch = e.changedTouches[0];
+  joystickStart(touch.identifier, touch.clientX, touch.clientY);
 }, { passive: false });
 
 canvas.addEventListener('touchmove', e => {
@@ -361,18 +408,7 @@ canvas.addEventListener('touchmove', e => {
   e.preventDefault();
   for (const touch of e.changedTouches) {
     if (touch.identifier !== game.joystick.id) continue;
-    let ddx = touch.clientX - game.joystick.baseX;
-    let ddy = touch.clientY - game.joystick.baseY;
-    const d = Math.hypot(ddx, ddy);
-    if (d < JOY_DEADZONE) {
-      game.joystick.dx = 0;
-      game.joystick.dy = 0;
-    } else {
-      const max = game.joystick.maxRadius;
-      const clampD = Math.min(d, max);
-      game.joystick.dx = ddx / d * (clampD / max);
-      game.joystick.dy = ddy / d * (clampD / max);
-    }
+    joystickMove(touch.clientX, touch.clientY);
     break;
   }
 }, { passive: false });
@@ -381,9 +417,15 @@ function endTouch(e) {
   for (const touch of e.changedTouches) {
     heldTouches.delete(touch.identifier);
     if (!game || !game.joystick.active || touch.identifier !== game.joystick.id) continue;
-    game.joystick.active = false;
-    game.joystick.dx = 0;
-    game.joystick.dy = 0;
+    // Hand the stick to another finger still on the glass, if any.
+    const next = heldTouches.entries().next().value;
+    if (next && game.running && !game.paused) {
+      joystickStart(next[0], next[1].x, next[1].y);
+    } else {
+      game.joystick.active = false;
+      game.joystick.dx = 0;
+      game.joystick.dy = 0;
+    }
   }
 }
 canvas.addEventListener('touchend', e => { e.preventDefault(); endTouch(e); }, { passive: false });

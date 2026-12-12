@@ -1,0 +1,121 @@
+/* ============================================================
+   Mobile / touch layout (loaded last). Everything here is scoped to
+   body.touch-ui (set by js/30-mobile.js on touch devices) and/or small
+   viewports, so desktop is untouched.
+   ============================================================ */
+
+/* No browser gestures fighting the game: pull-to-refresh, tap flashes,
+   long-press callouts. */
+body.touch-ui { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+body.touch-ui button, body.touch-ui .choice-card, body.touch-ui label { touch-action: manipulation; }
+
+/* Pause button: thumb-sized, clear of the notch. */
+body.touch-ui #pause-btn { width: 50px; height: 50px; right: calc(12px + env(safe-area-inset-right)); font-size: 18px; }
+
+/* Dev gear: out of the lower-left corner, where the left thumb steers. */
+body.touch-ui #dev-btn { left: auto; right: calc(18px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: 30px; height: 30px; opacity: 0.55; }
+body.touch-ui #dev-panel { left: auto; right: 10px; }
+
+/* Level-up: cards are briefly inert right after the screen pops up, so a tap
+   meant for steering never picks an upgrade. */
+#choices.arming .choice-card { pointer-events: none; opacity: 0.55; }
+#choices .choice-card { transition: opacity 0.2s, transform 0.2s, filter 0.2s; }
+body.touch-ui #levelup-hint { display: block !important; color: #8f97ad !important; font-size: 12px !important; margin: 0 0 12px !important; }
+body.touch-ui .choice-card:hover { transform: none; }
+
+/* ---------- Phones in portrait ---------- */
+@media (orientation: portrait) and (max-width: 600px) {
+  /* HUD: one tight block so more of the battlefield shows. */
+  #ui-overlay { gap: 3px; }
+  #run-goal { font-size: 11px; margin-top: 1px; }
+  .weapon-icon { width: 34px; height: 34px; }
+  body.touch-ui #pause-btn { bottom: calc(120px + env(safe-area-inset-bottom)); }
+
+  /* Level-up: full-width rows (icon left, text right) stacked vertically. */
+  #levelup-screen { justify-content: center; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+  #levelup-title { font-size: 28px; margin-bottom: 2px; }
+  #levelup-subtitle { margin-bottom: 8px; }
+  #auto-lvl-row { margin: 0 0 8px; }
+  #auto-lvl-toggle { padding: 9px 14px; font-size: 13px; }
+  #rarity-legend { margin-bottom: 8px; font-size: 11px; }
+  #choices { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 14px; width: 100%; }
+  #choices .choice-card {
+    width: min(100%, 440px); min-width: 0; max-width: none; padding: 14px 14px 12px;
+    display: grid; grid-template-columns: 58px 1fr; column-gap: 12px; align-items: start;
+    text-align: left; min-height: 96px;
+  }
+  #choices .choice-card > * { grid-column: 2; }
+  #choices .choice-card .choice-icon { grid-column: 1; grid-row: 1 / span 4; margin: 4px 0 0; align-self: center; text-align: center; line-height: 0; }
+  #choices .choice-icon .pix-ico { width: 58px; height: 58px; }
+  #choices .choice-card .choice-badge { position: absolute; }
+  #choices .choice-name { font-size: 17px; }
+  #choices .choice-desc { font-size: 13px; line-height: 1.4; }
+  #choices .choice-level { font-size: 11px; }
+  #choices .choice-card.selected { transform: none; }
+
+  /* Pause: scrolls as one column, RESUME stays reachable at the bottom. */
+  #pause-screen { justify-content: flex-start; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); }
+  #pause-title { font-size: 30px; margin-bottom: 2px; }
+  #pause-subtitle { font-size: 13px; margin-bottom: 12px; }
+  #pause-panel { width: min(440px, 100%); max-height: none; overflow: visible; margin-bottom: 12px; padding: 12px 14px; flex-shrink: 0; justify-content: flex-start; }
+  #pause-settings { width: min(440px, 100%); margin-top: 0; flex-shrink: 0; }
+  #pause-settings .settings-label { width: 132px; }
+  #resume-btn { position: sticky; bottom: 0; z-index: 2; margin-top: 14px; width: min(440px, 100%); min-height: 54px; flex-shrink: 0; box-shadow: 0 -8px 18px #070c16; }
+  #leave-hub-btn { width: min(440px, 100%); flex-shrink: 0; }
+
+  /* Game over: scroll instead of clipping on short phones. */
+  #game-over-screen { justify-content: flex-start; overflow-y: auto; padding: calc(28px + env(safe-area-inset-top)) 14px 24px; }
+  #game-over-screen button { width: min(340px, 100%); flex-shrink: 0; }
+}
+
+/* ---------- Phones in landscape (short screens) ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* HUD: narrower and lower-profile; drop the long goal line to one row. */
+  #ui-overlay { width: min(470px, 62vw); padding-bottom: 4px; }
+  #run-goal { font-size: 10px; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .weapon-icon { width: 32px; height: 32px; }
+  body.touch-ui #pause-btn { bottom: calc(14px + env(safe-area-inset-bottom)); right: calc(14px + env(safe-area-inset-right)); }
+  body.touch-ui #dev-btn { bottom: calc(74px + env(safe-area-inset-bottom)); right: calc(24px + env(safe-area-inset-right)); }
+
+  /* Level-up: three compact cards side by side, everything on one screen. */
+  #levelup-screen { justify-content: center; overflow-y: auto; padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left)); }
+  #levelup-title { font-size: 22px; margin-bottom: 0; }
+  #levelup-subtitle, #rarity-legend { display: none; }
+  #auto-lvl-row { margin: 4px 0 6px; }
+  #auto-lvl-toggle { padding: 6px 12px; font-size: 12px; }
+  body.touch-ui #levelup-hint { margin-bottom: 8px !important; }
+  #choices { flex-wrap: nowrap; gap: 12px; align-items: stretch; }
+  #choices .choice-card {
+    width: min(30vw, 250px); min-width: 0; padding: 12px 12px 10px;
+    display: grid; grid-template-columns: 44px 1fr; column-gap: 10px; align-items: start; text-align: left;
+  }
+  #choices .choice-card > * { grid-column: 2; }
+  #choices .choice-card .choice-icon { grid-column: 1; grid-row: 1 / span 4; margin: 2px 0 0; line-height: 0; }
+  #choices .choice-icon .pix-ico { width: 44px; height: 44px; }
+  #choices .choice-card .choice-badge { position: absolute; }
+  #choices .choice-name { font-size: 15px; }
+  #choices .choice-desc { font-size: 12px; line-height: 1.35; }
+  #choices .choice-card.selected { transform: none; }
+
+  /* Pause: a two-column flow. Column 1 = title + stats panel (full height),
+     so settings and both buttons wrap into column 2. (#pause-screen's display
+     is toggled inline by JS, so only flex properties are set here.) */
+  #pause-screen {
+    flex-direction: column; flex-wrap: wrap; align-content: center; justify-content: flex-start;
+    gap: 8px 16px; overflow: hidden;
+    padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));
+  }
+  #pause-title { font-size: 22px; margin: 0; width: min(56vw, 520px); text-align: center; }
+  #pause-subtitle { display: none; }
+  #pause-panel { width: min(56vw, 520px); height: calc(100% - 40px); max-height: none; margin: 0; padding: 10px 12px; flex-direction: column; justify-content: flex-start; flex-wrap: nowrap; gap: 10px; }
+  #pause-settings { width: min(36vw, 320px); margin: 0; padding: 10px 14px; }
+  #pause-settings .settings-title { margin-bottom: 6px; }
+  #pause-settings .settings-row { margin-bottom: 6px; }
+  #pause-settings .settings-label { width: 110px; font-size: 13px; }
+  #resume-btn, #leave-hub-btn { width: min(36vw, 320px); margin: 0; padding: 10px 16px; font-size: 16px; min-height: 46px; }
+
+  /* Game over: buttons in a row. */
+  #game-over-screen { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px 12px; overflow-y: auto; padding: 10px; }
+  #gameover-title, #gameover-stats { flex-basis: 100%; text-align: center; }
+  #game-over-screen button { margin-top: 4px !important; padding: 11px 22px !important; font-size: 15px !important; }
+}

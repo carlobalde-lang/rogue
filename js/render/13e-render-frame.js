@@ -25,7 +25,7 @@ function render() {
   }
   const w = VIEW_W;
   const h = VIEW_H;
-  ctx.setTransform(DPR * GFX.pixelScale, 0, 0, DPR * GFX.pixelScale, 0, 0);
+  { const rs = renderScale(); ctx.setTransform(rs, 0, 0, rs, 0, 0); }
 
   ctx.fillStyle = '#0d0d10';
   ctx.fillRect(0, 0, w, h);
@@ -992,27 +992,60 @@ function render() {
   drawGuardianBossBar();
   drawFinalBossBar();
 
-  // --- Touch joystick ---
-  if (g.joystick.active) {
-    const j = g.joystick;
-    const stickX = j.baseX + j.dx * j.maxRadius;
-    const stickY = j.baseY + j.dy * j.maxRadius;
-    // Base ring
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(j.baseX, j.baseY, j.maxRadius, 0, PI2);
+  // --- Touch joystick (screen space: unaffected by the mobile world zoom) ---
+  drawTouchJoystick(g);
+}
+
+// Floating touch stick, drawn in CSS pixels on top of the frame. Before the
+// first touch of a run a faint ghost stick in the lower-left shows where to
+// put the thumb.
+function drawTouchJoystick(g) {
+  const j = g.joystick;
+  const showHint = IS_MOBILE && !g.touchUsed && !g.paused && g.time < 12000;
+  if (!j.active && !showHint) return;
+  const s = DPR * GFX.pixelScale;
+  ctx.save();
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  if (j.active) {
+    const r = j.maxRadius;
+    const stickX = j.baseX + j.dx * r;
+    const stickY = j.baseY + j.dy * r;
+    ctx.fillStyle = 'rgba(8,12,22,0.28)';
+    ctx.beginPath(); ctx.arc(j.baseX, j.baseY, r, 0, PI2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    ctx.fill();
-    // Stick
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath();
-    ctx.arc(stickX, stickY, 24, 0, PI2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.beginPath();
-    ctx.arc(stickX, stickY, 24 * 1.5, 0, PI2);
-    ctx.fill();
+    // Direction wedge on the rim, brighter as the stick is pushed further.
+    const mag = Math.hypot(j.dx, j.dy);
+    if (mag > 0.05) {
+      const a = Math.atan2(j.dy, j.dx);
+      ctx.strokeStyle = `rgba(255,224,160,${(0.35 + 0.5 * mag).toFixed(2)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(j.baseX, j.baseY, r, a - 0.45, a + 0.45); ctx.stroke();
+    }
+    const kr = Math.max(18, r * 0.42);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath(); ctx.arc(stickX, stickY, kr * 1.35, 0, PI2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.arc(stickX, stickY, kr, 0, PI2); ctx.fill();
+  } else {
+    const r = joystickRadius();
+    const cssW = VIEW_W * VIEW_ZOOM, cssH = VIEW_H * VIEW_ZOOM;
+    const x = Math.min(cssW * 0.25, 40 + r * 1.6), y = cssH - r - Math.max(70, cssH * 0.12);
+    const pulse = 0.5 + 0.5 * Math.sin(g.time * 0.004);
+    ctx.globalAlpha = 0.55 + 0.25 * pulse;
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, PI2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.arc(x + Math.sin(g.time * 0.003) * r * 0.45, y, r * 0.4, 0, PI2); ctx.fill();
+    ctx.fillStyle = '#f1dfbb';
+    ctx.font = 'bold 13px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+    ctx.fillText('Drag anywhere to move', x, y + r + 22);
   }
+  ctx.restore();
 }

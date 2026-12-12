@@ -204,18 +204,7 @@ function togglePause() {
     document.getElementById('pause-screen').style.display = 'none';
     // Re-link the joystick to a finger still holding the screen from before the
     // pause, so movement resumes immediately instead of going dead.
-    if (typeof heldTouches !== 'undefined' && heldTouches.size > 0) {
-      const first = heldTouches.entries().next().value;
-      if (first) {
-        const [tid, pt] = first;
-        game.joystick.active = true;
-        game.joystick.id = tid;
-        game.joystick.baseX = pt.x;
-        game.joystick.baseY = pt.y;
-        game.joystick.dx = 0;
-        game.joystick.dy = 0;
-      }
-    }
+    if (typeof relinkJoystick === 'function') relinkJoystick();
     Sound.play('unpause');
   }
 }
